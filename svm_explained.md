@@ -720,14 +720,3 @@ The entire method is built around three fundamental ideas:
 - **Kernel Trick:** Use the same optimization principle in transformed feature spaces to solve nonlinear classification problems.
 
 Together, these ideas make Support Vector Machines a mathematically well-founded and flexible classification method.
-
----
-
-## References
-
-The mathematical explanation is based on the following lecture materials by E. A. Sokolov, Faculty of Computer Science, HSE University. The fruit and delivery examples and the visualization specifications are illustrative additions, not empirical datasets from the lectures. The symbol $\alpha_i$ is used for the dual coefficients denoted by $\lambda_i$ in the kernel lectures.
-
-- **Lecture 4 — Linear Classification (2020).** Section 1 and §1.1: linear classifiers, functional margins, and loss functions.
-- **Lecture 5 — Linear Classification (2020).** §2.1–2.3: Hard Margin SVM, Soft Margin SVM, and Hinge Loss.
-- **Lecture 13 — Kernel Methods (2022).** §1.1, §1.3, and §1.4: feature transformations, the Kernel Trick, polynomial kernels, and Gaussian kernels. Figures 1 and 2 illustrate the addition of a squared-distance feature.
-- **Lecture 14 — Kernels in Machine Learning (2022).** Sections 1–2: the Lagrangian, KKT conditions, the dual formulation of SVM, support vectors, kernel classification, and computational limitations of kernel methods.

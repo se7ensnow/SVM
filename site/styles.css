@@ -84,7 +84,7 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 }
 
 /* ---------- Column ---------- */
-main { padding: 0 16px 5rem; }
+main { padding: 0 16px 4rem; }
 /* Every block in the reading column is centred; rules below change only vertical margins. */
 .hero, article > * { max-width: var(--measure); margin-inline: auto; }
 
@@ -111,6 +111,10 @@ h1 {
 .button:hover { background: #1d3459; }
 .hero-figure { margin: 2.5rem 0 0; }
 .hero-figure figcaption { margin-top: 0.9rem; }
+
+/* ---------- Footer ---------- */
+.site-footer { border-top: 1px solid var(--rule); padding: 1.6rem 16px 2.5rem; }
+.site-footer p { max-width: var(--measure); margin: 0 auto; font: 0.78rem/1.5 var(--sans); color: var(--ink-soft); }
 
 /* ---------- Text ---------- */
 article p { margin-block: 0 1.1em; }
@@ -166,9 +170,6 @@ th { font: 600 0.75rem/1.3 var(--sans); color: var(--ink-soft); border-bottom-co
 td { font-variant-numeric: tabular-nums; }
 
 hr { border: 0; border-top: 1px solid var(--rule); margin-top: 4rem; margin-bottom: 0; }
-#references { font-size: 1.1rem; }
-#references ~ p, #references ~ ul { font-size: 0.85rem; color: var(--ink-soft); }
-#references ~ ul strong { color: var(--ink); }
 
 /* ---------- Figures ---------- */
 figcaption {
