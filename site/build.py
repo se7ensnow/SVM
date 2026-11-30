@@ -239,15 +239,16 @@ def convert(lines):
             intuition_html, _ = convert(intuition)
             full_html, sub_toc = convert(full)
             toc.extend(sub_toc)
-            # The short version is shown by default; opening the <details> swaps it for the full
-            # derivation (CSS hides .intuition while the details element is open). Works without JS.
+            # The block opens with a two-way switch, followed by the version it selects. The short
+            # version is shown by default; opening the <details> swaps it for the full derivation
+            # (CSS hides .intuition while the details element is open). Works without JS.
             out.append(
                 '<div class="deep-dive">'
-                f'<div class="intuition">{intuition_html}</div>'
                 '<details class="full"><summary>'
-                '<span class="when-closed">Show the full derivation</span>'
-                '<span class="when-open">Hide the derivation</span>'
-                f'</summary>{full_html}</details>'
+                '<span class="seg seg-short">Short version</span>'
+                '<span class="seg seg-full">Full derivation</span>'
+                f'</summary><div class="full-body">{full_html}</div></details>'
+                f'<div class="intuition">{intuition_html}</div>'
                 '</div>'
             )
             i = j + 1

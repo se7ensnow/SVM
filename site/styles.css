@@ -430,40 +430,54 @@ legend { font-weight: 600; font-size: 0.8rem; padding: 0; margin-bottom: 0.4rem;
 .mode-switch button:hover { border-color: var(--ink-soft); }
 .mode-switch button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper-2); }
 
+/* Optional deep dive: a switch on top, then the passage it controls, marked by a rule on the left. */
+.deep-dive { position: relative; margin-block: 1.6em; }
+/* The rule hangs in the margin so the text stays aligned with the column. */
+.deep-dive::before {
+  content: "";
+  position: absolute;
+  left: -1.1rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(38, 65, 109, 0.28);
+}
+.deep-dive > .intuition > :last-child,
+.deep-dive .full-body > :last-child { margin-bottom: 0; }
 .deep-dive:has(> details[open]) > .intuition { display: none; }
 .deep-dive > details > summary {
   display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0 0 1.1em;
-  font: 500 0.8rem/1.4 var(--sans);
-  color: var(--accent);
-  cursor: pointer;
+  margin: 0 0 1em;
   list-style: none;
+  cursor: pointer;
+  border-radius: 3px;
 }
 .deep-dive > details > summary::-webkit-details-marker { display: none; }
-.deep-dive > details > summary::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.15s ease;
+.deep-dive > details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.deep-dive .seg {
+  font: 500 0.74rem/1 var(--sans);
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+  padding: 0.45rem 0.7rem;
 }
-.deep-dive > details[open] > summary::before { transform: rotate(-135deg) translate(-2px, 0); }
-.deep-dive > details > summary:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-.deep-dive > details > summary .when-open,
-.deep-dive > details[open] > summary .when-closed { display: none; }
-.deep-dive > details[open] > summary .when-open { display: inline; }
-.deep-dive > details[open] {
-  border-left: 2px solid var(--rule);
-  padding-left: 1.1rem;
-  margin-left: -1.1rem;
+.deep-dive .seg-short { border-radius: 3px 0 0 3px; }
+.deep-dive .seg-full { border-radius: 0 3px 3px 0; border-left: 0; }
+.deep-dive .seg:hover { color: var(--ink); background: var(--accent-soft); }
+.deep-dive > details:not([open]) .seg-short,
+.deep-dive > details[open] .seg-full {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-2);
+  cursor: default;
 }
+/* The passage that just appeared fades in, so it is clear what the switch changed. */
+.deep-dive > .intuition,
+.deep-dive .full-body { animation: dd-in 0.22s ease-out; }
+@keyframes dd-in { from { opacity: 0; transform: translateY(4px); } }
 @media (max-width: 760px) {
-  .deep-dive > details[open] { margin-left: 0; padding-left: 0.8rem; }
+  .deep-dive { padding-left: 0.8rem; }
+  .deep-dive::before { left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .deep-dive > details > summary::before { transition: none; }
+  .deep-dive > .intuition, .deep-dive .full-body { animation: none; }
 }

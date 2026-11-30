@@ -48,8 +48,8 @@ The full version with all formulas and proofs.
 ::::
 ```
 
-On the page, each block shows the intuition first, with a "Show the full derivation" link that
-swaps in the full version. The "Derivations: Short / Full" switch under the title opens or closes
+On the page, each block starts with a "Short version / Full derivation" switch, and a line on the
+left marks the passage that the switch replaces. The short version is shown by default. The "Derivations: Short / Full" switch under the title opens or closes
 all blocks at once and remembers the choice in the browser.
 
 ## Local preview

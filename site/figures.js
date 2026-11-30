@@ -1232,7 +1232,8 @@
   }
 
   // ---------- Short or full derivations ----------
-  // Each optional section is a <details>: closed shows the intuition, open shows the derivation.
+  // Each optional section is a <details> whose summary is a Short / Full switch above the passage:
+  // closed shows the intuition, open shows the derivation.
   // The switch in the hero opens or closes all of them and remembers the choice.
   function derivations() {
     const blocks = Array.from(document.querySelectorAll('.deep-dive > details'));
@@ -1248,14 +1249,14 @@
       sync();
     };
     buttons.forEach((b) => b.addEventListener('click', () => setAll(b.dataset.mode)));
-    blocks.forEach((d) => d.addEventListener('toggle', () => {
-      sync();
-      // After closing a long derivation, bring the start of the section back into view.
-      if (!d.open) {
-        const top = d.parentElement.getBoundingClientRect().top;
-        if (top < 0) d.parentElement.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
-    }));
+    blocks.forEach((d) => {
+      d.addEventListener('toggle', sync);
+      // The switch has two halves; clicking the half that is already selected does nothing.
+      d.querySelector('summary').addEventListener('click', (e) => {
+        const seg = e.target.closest('.seg');
+        if (seg && seg.classList.contains(d.open ? 'seg-full' : 'seg-short')) e.preventDefault();
+      });
+    });
     let saved = null;
     try { saved = localStorage.getItem('svm-derivations'); } catch (e) { /* storage unavailable */ }
     if (saved === 'full') setAll('full'); else sync();
