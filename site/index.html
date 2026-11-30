@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Support Vector Machines</title>
 <meta name="description" content="An illustrated explanation of Support Vector Machines: linear classifiers, maximum margin, soft margin, hinge loss, the dual problem and the kernel trick.">
-<link rel="stylesheet" href="styles.css?v=e4964def">
+<link rel="stylesheet" href="styles.css?v=5b3e857a">
 <script>
   window.MathJax = {
     tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
@@ -35,7 +35,14 @@
     <div class="lede"><p>A Support Vector Machine (SVM) is a classification method. Its main idea is to find a decision boundary that not only separates two classes but also leaves as much space as possible between them.</p>
 <p>But what makes one boundary better than another? What if the classes cannot be perfectly separated? And how can a linear model solve a nonlinear classification problem?</p>
 <p>We will start with a simple example and gradually develop the ideas behind SVM.</p></div>
-    <a class="button" href="#viz-9">Try the playground</a>
+    <div class="hero-actions">
+      <a class="button" href="#viz-9">Try the playground</a>
+      <div class="mode-switch" role="group" aria-label="How much math to show">
+        <span class="mode-label">Derivations</span>
+        <button type="button" data-mode="short" aria-pressed="true">Short</button>
+        <button type="button" data-mode="full" aria-pressed="false">Full</button>
+      </div>
+    </div>
     <figure class="hero-figure">
       <div id="hero-fig"></div>
       <figcaption>Twenty fruits, two classes and the widest corridor between them. The ringed points are the support vectors: they alone fix the position of the boundary.</figcaption>
@@ -72,17 +79,18 @@
 </figure>
 <h3 id="sec-2-1"><span class="sec-num">2.1</span>The Geometric Meaning of \(f(x)\)</h3>
 <p>The sign of \(f(x)\) tells us on which side of the boundary a point lies. The value of \(f(x)\) tells us how far the point is from the boundary.</p>
-<p>To see this, draw a line through the origin in the direction of \(w\) and measure every position along it. A point \(x\) lands on this line at its <strong>projection</strong>:</p>
+<div class="deep-dive"><div class="intuition"><p>Think of \(w\) as a ruler laid across the boundary. The value \(f(x)\) is a reading on this ruler: it is zero on the boundary, grows steadily as \(x\) moves to the side where \(w\) points, and becomes negative on the other side. The length \(\|w\|\) only sets the units of the ruler, so dividing by it gives the ordinary distance:</p>
+<div class="eq"><div class="eq-body">\[\boxed{f(x)=\|w\|\cdot(\text{signed distance from } x \text{ to the boundary})}\]</div></div></div><details class="full"><summary><span class="when-closed">Show the full derivation</span><span class="when-open">Hide the derivation</span></summary><p>To see this, draw a line through the origin in the direction of \(w\) and measure every position along it. A point \(x\) lands on this line at its <strong>projection</strong>:</p>
 <div class="eq"><div class="eq-body">\[\frac{w^\top x}{\|w\|}=\|x\|\cos\theta,\]</div></div>
 <p>where \(\theta\) is the angle between \(w\) and \(x\). This follows from the geometric definition of the dot product, \(w^\top x=\|w\|\|x\|\cos\theta\).</p>
 <p>Every point of the boundary satisfies \(w^\top x+b=0\), that is, \(w^\top x=-b\). Dividing by \(\|w\|\) shows that all of them have the same projection, \(-b/\|w\|\). So the boundary crosses the line at the position \(-b/\|w\|\), and its distance from the origin is \(|b|/\|w\|\).</p>
 <p>Since \(w\) is perpendicular to the boundary, the distance from \(x\) to the boundary is the gap between these two positions:</p>
 <div class="eq"><div class="eq-body">\[\frac{w^\top x}{\|w\|}-\left(-\frac{b}{\|w\|}\right)=\frac{w^\top x+b}{\|w\|}=\frac{f(x)}{\|w\|}.\]</div></div>
 <p>This is a signed distance: it is positive on the side where \(w\) points and negative on the other side. We obtain a simple geometric picture of the model:</p>
-<div class="eq"><div class="eq-body">\[\boxed{f(x)=\|w\|\cdot(\text{signed distance from } x \text{ to the boundary})}\]</div></div>
+<div class="eq"><div class="eq-body">\[\boxed{f(x)=\|w\|\cdot(\text{signed distance from } x \text{ to the boundary})}\]</div></div></details></div>
 <figure class="viz" id="viz-3">
-<div class="plot" id="fig3"></div>
-<figcaption><span class="viz-label">Visualization 3. The geometric meaning of \(f(x)\).</span> The two highlighted segments have the same length. The distance from \(x\) to the boundary is the gap between the projection of \(x\) onto \(w\) and the point where the boundary crosses this direction.</figcaption>
+<div class="plot plot-wide" id="fig3"></div><div class="legend"><span><span class="key key-feature"></span>Feature vector</span><span><span class="key key-normal"></span>Normal and projection</span><span><span class="key key-dist"></span>Distance</span></div>
+<figcaption><span class="viz-label">Visualization 3. The geometric meaning of \(f(x)\).</span> The two arrows along \(w\) measure the projection of \(x\), \(\|x\|\cos\theta\), and the position of the boundary, \(-b/\|w\|\). Their difference, the solid green segment, has the same length as the distance from \(x\) to the boundary, the dashed green segment.</figcaption>
 </figure>
 <h2 id="sec-3"><span class="sec-num">3</span>Maximum Margin and Support Vectors</h2>
 <p>Suppose that our apples and oranges can be perfectly separated by a straight line. Such a dataset is called <strong>linearly separable</strong>. Many different lines classify every training point correctly, so they all have the same training accuracy.</p>
@@ -99,12 +107,12 @@
     <div class="control">
       <label for="fig4-angle">Rotate <span class="hint">turns w</span></label>
       <output id="fig4-angle-out" for="fig4-angle"></output>
-      <input type="range" id="fig4-angle" min="15" max="80" step="0.5" value="59">
+      <input type="range" id="fig4-angle" min="0" max="90" step="0.5" value="59">
     </div>
     <div class="control">
       <label for="fig4-shift">Shift <span class="hint">changes b</span></label>
       <output id="fig4-shift-out" for="fig4-shift"></output>
-      <input type="range" id="fig4-shift" min="0.35" max="1.05" step="0.001" value="0.686">
+      <input type="range" id="fig4-shift" min="0.05" max="1.35" step="0.001" value="0.686">
     </div>
     <dl class="stats">
       <div><dt>Corridor width 2ρ</dt><dd id="fig4-width"></dd></div>
@@ -238,7 +246,7 @@
 <p>So far, we have described SVM as a model that learns a weight vector \(w\) and a bias \(b\). If we transform our data into a high-dimensional feature space, the weight vector will also have a high dimensionality.</p>
 <p>However, we can describe the same model in a different way, using coefficients associated with training objects instead of individual features. This alternative representation will allow us to work with dot products instead of explicitly constructing high-dimensional feature vectors.</p>
 <h3 id="sec-8-1"><span class="sec-num">8.1</span>The Lagrangian</h3>
-<p>Let's return to the Soft Margin optimization problem, which we will now call the <strong>primal problem</strong>:</p>
+<div class="deep-dive"><div class="intuition"><p>To get a new view of the Soft Margin problem, we fold its constraints into the objective. Each constraint gets its own non-negative weight, a <strong>Lagrange multiplier</strong> \(\alpha_i\), which acts like a fine for breaking it. The result is a single function, the <strong>Lagrangian</strong>. The model's parameters try to make it small and the fines try to make it large, so any solution that breaks a constraint is ruled out: its fine could grow without limit.</p></div><details class="full"><summary><span class="when-closed">Show the full derivation</span><span class="when-open">Hide the derivation</span></summary><p>Let's return to the Soft Margin optimization problem, which we will now call the <strong>primal problem</strong>:</p>
 <div class="eq"><div class="eq-body">\[\begin{aligned}
 &amp;\min_{w,b,\xi}\quad \frac12\|w\|^2+C\sum_i\xi_i\\
 &amp;\text{subject to}\\
@@ -257,9 +265,11 @@
 <p>The first line is our original objective function. The remaining lines represent the constraints.</p>
 <p>The idea is to minimize this function with respect to the original parameters \(w,b,\xi\), while maximizing it with respect to the multipliers \(\alpha,\mu\).</p>
 <p>Why does this work? If a constraint is violated, the expression inside its corresponding term is negative. Increasing its non-negative multiplier then increases the Lagrangian without limit, making such a solution unacceptable for minimization. If every constraint is satisfied, maximizing over the multipliers gives exactly the original objective value, since choosing zero multipliers is allowed.</p>
-<p>In this way, the Lagrangian combines the objective and the constraints into a single function.</p>
+<p>In this way, the Lagrangian combines the objective and the constraints into a single function.</p></details></div>
 <h3 id="sec-8-2"><span class="sec-num">8.2</span>Changing the Optimization Problem</h3>
-<p>Our primal problem can now be represented as:</p>
+<div class="deep-dive"><div class="intuition"><p>For SVM, we may swap the order of minimizing over the model's parameters and maximizing over the fines without changing the answer. This gives the <strong>dual problem</strong>. Minimizing first over \(w\) and \(b\) reveals three facts. The most important one is that the weight vector is built from the training objects themselves:</p>
+<div class="eq"><div class="eq-body">\[\boxed{w=\sum_i\alpha_i y_i x_i}\]</div></div>
+<p>Instead of one weight per feature, we now learn one coefficient \(\alpha_i\) per training object. The coefficients are limited by \(0\leq\alpha_i\leq C\), and the two classes must carry the same total weight, \(\sum_i\alpha_i y_i=0\).</p></div><details class="full"><summary><span class="when-closed">Show the full derivation</span><span class="when-open">Hide the derivation</span></summary><p>Our primal problem can now be represented as:</p>
 <div class="eq"><div class="eq-body">\[\min_{w,b,\xi}\max_{\alpha,\mu\geq0}\mathcal L.\]</div></div>
 <p>For Soft Margin SVM, the convexity of the problem and the existence of strictly feasible parameters guarantee a property called <strong>strong duality</strong>. This allows us to reverse the order of minimization and maximization without changing the optimal value:</p>
 <div class="eq"><div class="eq-body">\[\boxed{\max_{\alpha,\mu\geq0}\min_{w,b,\xi}\mathcal L}\]</div></div>
@@ -278,9 +288,9 @@
 <p>This means that the sum of coefficients associated with the positive class must equal the sum associated with the negative class.</p>
 <p>The derivative with respect to \(\xi_i\) tells us that \(\alpha_i+\mu_i=C\). Since both multipliers are non-negative, we obtain another condition:</p>
 <div class="eq"><div class="eq-body">\[0\leq\alpha_i\leq C.\]</div></div>
-<p>Notice that the regularization parameter \(C\) also determines the maximum possible value of each object's coefficient.</p>
+<p>Notice that the regularization parameter \(C\) also determines the maximum possible value of each object's coefficient.</p></details></div>
 <h3 id="sec-8-3"><span class="sec-num">8.3</span>The Dual Optimization Problem</h3>
-<p>Now we need to find the optimal values of \(\alpha_i\).</p>
+<div class="deep-dive"><div class="intuition"><p>Putting these facts back into the Lagrangian removes \(w\), \(b\) and the slack variables. What is left is an optimization problem in the coefficients \(\alpha_i\) alone, called the <strong>dual optimization problem</strong>. We skip the algebra here; only one feature of the result matters.</p></div><details class="full"><summary><span class="when-closed">Show the full derivation</span><span class="when-open">Hide the derivation</span></summary><p>Now we need to find the optimal values of \(\alpha_i\).</p>
 <p>Substituting the conditions obtained from the derivatives,</p>
 <div class="eq"><div class="eq-body">\[w=\sum_i\alpha_i y_i x_i,\qquad
 \sum_i\alpha_i y_i=0,\qquad
@@ -315,11 +325,15 @@ C-\alpha_i-\mu_i=0,\]</div></div>
 \text{subject to}\quad&amp;0\leq\alpha_i\leq C,\\
 &amp;\sum_i\alpha_i y_i=0.
 \end{aligned}
-}\]</div></div>
+}\]</div></div></details></div>
 <p>We will not go into the numerical algorithms used to solve this problem. Instead, notice its most important property: <strong>the feature vectors appear in the optimization problem only through pairwise dot products</strong> \(x_i^\top x_j\).</p>
 <p>We can therefore train the model by finding the coefficients \(\alpha_i\) using these dot products, rather than explicitly working with the coordinates of the weight vector.</p>
 <h3 id="sec-8-4"><span class="sec-num">8.4</span>Making Predictions</h3>
-<p>Can we also make predictions without explicitly constructing the weight vector?</p>
+<div class="deep-dive"><div class="intuition"><p>Predictions can be written in the same terms. Using \(w=\sum_i\alpha_i y_i x_i\), a prediction becomes a weighted vote of training objects. Objects lying strictly outside the corridor get \(\alpha_i=0\): they do not touch the corridor, so they do not "support" it. Only the <strong>support vectors</strong> vote:</p>
+<div class="eq"><div class="eq-body">\[\boxed{\hat y=\operatorname{sign}\left(
+\sum_{i\in SV}\alpha_i y_i x_i^\top x+b
+\right)}\]</div></div>
+<p>Each support vector compares itself with the new object through a dot product and votes for its own class with strength \(\alpha_i\).</p></div><details class="full"><summary><span class="when-closed">Show the full derivation</span><span class="when-open">Hide the derivation</span></summary><p>Can we also make predictions without explicitly constructing the weight vector?</p>
 <p>Substituting \(w=\sum_i\alpha_i y_i x_i\) into \(f(x)=w^\top x+b\), we can write our classification function as:</p>
 <div class="eq"><div class="eq-body">\[\hat y=\operatorname{sign}\left(
 \sum_{i=1}^{n}\alpha_i y_i x_i^\top x+b
@@ -329,7 +343,7 @@ C-\alpha_i-\mu_i=0,\]</div></div>
 <div class="eq"><div class="eq-body">\[\boxed{\hat y=\operatorname{sign}\left(
 \sum_{i\in SV}\alpha_i y_i x_i^\top x+b
 \right)}\]</div></div>
-<p>Instead of calculating a dot product between the new object and \(w\), we calculate dot products between the new object and the support vectors. We combine these results using the learned coefficients and class labels, add the bias, and determine the final class. The bias \(b\) is computed from any support vector \(x_s\) lying exactly on the edge of the corridor, where \(y_s f(x_s)=1\).</p>
+<p>Instead of calculating a dot product between the new object and \(w\), we calculate dot products between the new object and the support vectors. We combine these results using the learned coefficients and class labels, add the bias, and determine the final class. The bias \(b\) is computed from any support vector \(x_s\) lying exactly on the edge of the corridor, where \(y_s f(x_s)=1\).</p></details></div>
 <p>So prediction, like training, needs only dot products between objects, and this is exactly what the Kernel Trick takes advantage of.</p>
 <h2 id="sec-9"><span class="sec-num">9</span>The Kernel Trick</h2>
 <p>Let's return to our nonlinear classification problem. We know that we can transform our data into a new feature space using a mapping \(\phi\) and train a linear SVM on the transformed features.</p>
@@ -340,7 +354,9 @@ C-\alpha_i-\mu_i=0,\]</div></div>
 <div class="eq"><div class="eq-body">\[\boxed{K(x,z)=\phi(x)^\top\phi(z)}\]</div></div>
 <p>The idea of using a kernel to calculate dot products in a transformed feature space without explicitly performing the transformation is known as the <strong>Kernel Trick</strong>.</p>
 <h3 id="sec-9-1"><span class="sec-num">9.1</span>A Simple Example</h3>
-<p>Suppose we want to transform two-dimensional objects by creating all ordered pairwise products of their original features:</p>
+<div class="deep-dive"><div class="intuition"><p>Here is a small example. If we turn two features into four by taking all their pairwise products, the dot product of two transformed objects turns out to equal the square of their original dot product:</p>
+<div class="eq"><div class="eq-body">\[\boxed{K(x,z)=(x^\top z)^2}\]</div></div>
+<p>So we can get the dot product in the four-dimensional space while computing only in two dimensions. For \(x=(1,2)\) and \(z=(3,4)\) both ways give 121. The saving grows with the number of features: building all pairwise products of \(d\) features costs about \(d^2\) operations, while the kernel needs about \(d\).</p></div><details class="full"><summary><span class="when-closed">Show the full derivation</span><span class="when-open">Hide the derivation</span></summary><p>Suppose we want to transform two-dimensional objects by creating all ordered pairwise products of their original features:</p>
 <div class="eq"><div class="eq-body">\[\phi(x)=(x_1^2,x_1x_2,x_2x_1,x_2^2).\]</div></div>
 <p>The product \(x_1x_2\) appears twice because we take ordered pairs. We have increased the number of features from two to four. The dot product in the transformed space is:</p>
 <div class="eq"><div class="eq-body">\[\phi(x)^\top\phi(z)=x_1^2z_1^2+2x_1x_2z_1z_2+x_2^2z_2^2.\]</div></div>
@@ -352,9 +368,12 @@ C-\alpha_i-\mu_i=0,\]</div></div>
 <div class="table-wrap"><table><thead><tr><th>Explicit feature transformation</th><th>Kernel Trick</th></tr></thead><tbody><tr><td>\(\phi(x)=(1,2,2,4)\)</td><td>\(x=(1,2)\)</td></tr><tr><td>\(\phi(z)=(9,12,12,16)\)</td><td>\(z=(3,4)\)</td></tr><tr><td>\(1\cdot9+2\cdot12+2\cdot12+4\cdot16\)</td><td>\((1\cdot3+2\cdot4)^2\)</td></tr><tr><td><strong>Result: 121</strong></td><td><strong>Result: 121</strong></td></tr></tbody></table></div>
 <p>Both methods produce exactly the same dot product, but the second method never creates the new features.</p>
 <p>The difference is small in this example. However, if we have \(d\) original features and generate all ordered pairwise products, we obtain \(d^2\) transformed features. The explicit dot product requires \(O(d^2)\) operations, whereas our kernel requires only \(O(d)\) operations for the original dot product and one squaring operation.</p>
-<p>This is the computational advantage of this particular kernel: we can use a much larger feature space without explicitly constructing it.</p>
+<p>This is the computational advantage of this particular kernel: we can use a much larger feature space without explicitly constructing it.</p></details></div>
 <h3 id="sec-9-2"><span class="sec-num">9.2</span>Applying the Kernel Trick to SVM</h3>
-<p>Recall that the dual optimization problem of SVM only uses feature vectors through dot products. To train SVM in a transformed feature space, we can replace every original dot product with a kernel function:</p>
+<div class="deep-dive"><div class="intuition"><p>Since SVM touches the data only through dot products, both in training and in prediction, we can replace every dot product \(x_i^\top x_j\) with a kernel \(K(x_i,x_j)\). Nothing else in the method changes. The result is a <strong>Kernel SVM</strong>, which predicts with</p>
+<div class="eq"><div class="eq-body">\[\boxed{\hat y=\operatorname{sign}\left(
+\sum_{i\in SV}\alpha_i y_iK(x_i,x)+b
+\right)}\]</div></div></div><details class="full"><summary><span class="when-closed">Show the full derivation</span><span class="when-open">Hide the derivation</span></summary><p>Recall that the dual optimization problem of SVM only uses feature vectors through dot products. To train SVM in a transformed feature space, we can replace every original dot product with a kernel function:</p>
 <div class="eq"><div class="eq-body">\[x_i^\top x_j\longrightarrow K(x_i,x_j).\]</div></div>
 <p>The dual optimization problem becomes:</p>
 <div class="eq"><div class="eq-body">\[\boxed{
@@ -369,7 +388,7 @@ C-\alpha_i-\mu_i=0,\]</div></div>
 <div class="eq"><div class="eq-body">\[\boxed{\hat y=\operatorname{sign}\left(
 \sum_{i\in SV}\alpha_i y_iK(x_i,x)+b
 \right)}\]</div></div>
-<p>This is the classification function of a <strong>Kernel SVM</strong>.</p>
+<p>This is the classification function of a <strong>Kernel SVM</strong>.</p></details></div>
 <p>We are still using the same maximum-margin principle. The difference is that the margin is now maximized in a transformed feature space. In that space, our decision boundary is still a hyperplane. When viewed in the original feature space, however, it can have a nonlinear shape.</p>
 <h2 id="sec-10"><span class="sec-num">10</span>Common Kernel Functions</h2>
 <p>Different kernels correspond to different feature transformations. Not every arbitrary function is a valid kernel: it must correspond to a dot product in some feature space. In practice, we usually choose from well-established kernels.</p>
@@ -479,6 +498,6 @@ C-\alpha_i-\mu_i=0,\]</div></div>
 
 <script src="svm-core.js?v=81f4784e"></script>
 <script src="tuning.js?v=cc4ee4c1"></script>
-<script src="figures.js?v=6cee94e7"></script>
+<script src="figures.js?v=948c9550"></script>
 </body>
 </html>

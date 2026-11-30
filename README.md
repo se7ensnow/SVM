@@ -34,6 +34,24 @@ node site/tune.js
 python3 site/build.py
 ```
 
+### Optional deep dives
+
+Sections that walk through derivations are wrapped in a block with a short intuitive version:
+
+```markdown
+:::: deep-dive
+::: intuition
+A short explanation of the idea, without derivations.
+:::
+
+The full version with all formulas and proofs.
+::::
+```
+
+On the page, each block shows the intuition first, with a "Show the full derivation" link that
+swaps in the full version. The "Derivations: Short / Full" switch under the title opens or closes
+all blocks at once and remembers the choice in the browser.
+
 ## Local preview
 
 ```bash

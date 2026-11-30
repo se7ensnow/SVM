@@ -72,6 +72,15 @@ In two dimensions, this boundary is a line. In three dimensions, it is a plane. 
 
 The sign of $f(x)$ tells us on which side of the boundary a point lies. The value of $f(x)$ tells us how far the point is from the boundary.
 
+:::: deep-dive
+::: intuition
+Think of $w$ as a ruler laid across the boundary. The value $f(x)$ is a reading on this ruler: it is zero on the boundary, grows steadily as $x$ moves to the side where $w$ points, and becomes negative on the other side. The length $\|w\|$ only sets the units of the ruler, so dividing by it gives the ordinary distance:
+
+$$
+\boxed{f(x)=\|w\|\cdot(\text{signed distance from } x \text{ to the boundary})}
+$$
+:::
+
 To see this, draw a line through the origin in the direction of $w$ and measure every position along it. A point $x$ lands on this line at its **projection**:
 
 $$
@@ -93,23 +102,21 @@ This is a signed distance: it is positive on the side where $w$ points and negat
 $$
 \boxed{f(x)=\|w\|\cdot(\text{signed distance from } x \text{ to the boundary})}
 $$
+::::
 
 > **Visualization 3 — The geometric meaning of $f(x)$ (static)**
 >
-> Reuse the fruit dataset and the decision boundary from Visualization 2. The boundary must not pass through the origin. Keep the coordinate axes equally scaled so that right angles look right.
+> Draw a clean vector diagram rather than the full dataset: axes Weight and Color with arrowheads and the origin $O$, a faint grid, and the decision boundary from Visualization 2 labeled "Decision boundary" and $w^\top x+b=0$. Shade the two sides of the boundary lightly in the class colors. The boundary must not pass through the origin. Keep the coordinate axes equally scaled so that right angles look right.
 >
-> Select a single training point $x$ and draw it as a vector starting at the origin. Draw the vector $w$ from the origin as well, and extend its direction with a thin line across the plot.
+> Show one orange $x$ as a vector from the origin and the vector $w$, perpendicular to the boundary, with its direction extended as a dashed line. Mark the angle $\theta$ between them. Use one color per role: orange for the feature vector, blue for $w$ and everything measured along it, green for the distance.
 >
 > Show the following geometric elements:
 >
-> - The vector $x$ and the vector $w$, perpendicular to the decision boundary.
-> - The angle $\theta$ between $x$ and $w$.
-> - A dashed line from the endpoint of $x$ to its projection onto the direction of $w$.
-> - The projection of $x$, labeled $w^\top x/\|w\|=\|x\|\cos\theta$.
-> - The point where the decision boundary crosses the direction of $w$, labeled $-b/\|w\|$.
-> - The perpendicular distance from $x$ to the decision boundary, labeled $f(x)/\|w\|$.
->
-> Use the same color for the gap between the two positions on the direction of $w$ and for the perpendicular distance from $x$ to the boundary, so that the reader sees they are equal.
+> - A dashed line from the endpoint of $x$ to its projection onto the direction of $w$, with a right-angle mark, and the projection point labeled "Projection of $x$".
+> - The point where the decision boundary crosses the direction of $w$, with a right-angle mark.
+> - Two dimension arrows parallel to $w$, offset to the side with extension lines: one from the origin to the projection, labeled $\|x\|\cos\theta=w^\top x/\|w\|$, and one from the origin to the boundary crossing, labeled $-b/\|w\|$.
+> - The gap between these two positions as a solid green segment, and the perpendicular distance from $x$ to the boundary as a dashed green segment labeled $f(x)/\|w\|$, with a right-angle mark at the boundary.
+> - A legend: Feature vector, Normal and projection, Distance.
 >
 > **Purpose:** Show that the distance from a point to the boundary is the gap between two positions measured along $w$: the projection of the point and the position of the boundary.
 
@@ -373,6 +380,11 @@ However, we can describe the same model in a different way, using coefficients a
 
 ### 8.1. The Lagrangian
 
+:::: deep-dive
+::: intuition
+To get a new view of the Soft Margin problem, we fold its constraints into the objective. Each constraint gets its own non-negative weight, a **Lagrange multiplier** $\alpha_i$, which acts like a fine for breaking it. The result is a single function, the **Lagrangian**. The model's parameters try to make it small and the fines try to make it large, so any solution that breaks a constraint is ruled out: its fine could grow without limit.
+:::
+
 Let's return to the Soft Margin optimization problem, which we will now call the **primal problem**:
 
 $$
@@ -405,8 +417,20 @@ The idea is to minimize this function with respect to the original parameters $w
 Why does this work? If a constraint is violated, the expression inside its corresponding term is negative. Increasing its non-negative multiplier then increases the Lagrangian without limit, making such a solution unacceptable for minimization. If every constraint is satisfied, maximizing over the multipliers gives exactly the original objective value, since choosing zero multipliers is allowed.
 
 In this way, the Lagrangian combines the objective and the constraints into a single function.
+::::
 
 ### 8.2. Changing the Optimization Problem
+
+:::: deep-dive
+::: intuition
+For SVM, we may swap the order of minimizing over the model's parameters and maximizing over the fines without changing the answer. This gives the **dual problem**. Minimizing first over $w$ and $b$ reveals three facts. The most important one is that the weight vector is built from the training objects themselves:
+
+$$
+\boxed{w=\sum_i\alpha_i y_i x_i}
+$$
+
+Instead of one weight per feature, we now learn one coefficient $\alpha_i$ per training object. The coefficients are limited by $0\leq\alpha_i\leq C$, and the two classes must carry the same total weight, $\sum_i\alpha_i y_i=0$.
+:::
 
 Our primal problem can now be represented as:
 
@@ -455,8 +479,14 @@ $$
 $$
 
 Notice that the regularization parameter $C$ also determines the maximum possible value of each object's coefficient.
+::::
 
 ### 8.3. The Dual Optimization Problem
+
+:::: deep-dive
+::: intuition
+Putting these facts back into the Lagrangian removes $w$, $b$ and the slack variables. What is left is an optimization problem in the coefficients $\alpha_i$ alone, called the **dual optimization problem**. We skip the algebra here; only one feature of the result matters.
+:::
 
 Now we need to find the optimal values of $\alpha_i$.
 
@@ -510,12 +540,26 @@ $$
 \end{aligned}
 }
 $$
+::::
 
 We will not go into the numerical algorithms used to solve this problem. Instead, notice its most important property: **the feature vectors appear in the optimization problem only through pairwise dot products** $x_i^\top x_j$.
 
 We can therefore train the model by finding the coefficients $\alpha_i$ using these dot products, rather than explicitly working with the coordinates of the weight vector.
 
 ### 8.4. Making Predictions
+
+:::: deep-dive
+::: intuition
+Predictions can be written in the same terms. Using $w=\sum_i\alpha_i y_i x_i$, a prediction becomes a weighted vote of training objects. Objects lying strictly outside the corridor get $\alpha_i=0$: they do not touch the corridor, so they do not "support" it. Only the **support vectors** vote:
+
+$$
+\boxed{\hat y=\operatorname{sign}\left(
+\sum_{i\in SV}\alpha_i y_i x_i^\top x+b
+\right)}
+$$
+
+Each support vector compares itself with the new object through a dot product and votes for its own class with strength $\alpha_i$.
+:::
 
 Can we also make predictions without explicitly constructing the weight vector?
 
@@ -538,6 +582,7 @@ $$
 $$
 
 Instead of calculating a dot product between the new object and $w$, we calculate dot products between the new object and the support vectors. We combine these results using the learned coefficients and class labels, add the bias, and determine the final class. The bias $b$ is computed from any support vector $x_s$ lying exactly on the edge of the corridor, where $y_s f(x_s)=1$.
+::::
 
 So prediction, like training, needs only dot products between objects, and this is exactly what the Kernel Trick takes advantage of.
 
@@ -562,6 +607,17 @@ $$
 The idea of using a kernel to calculate dot products in a transformed feature space without explicitly performing the transformation is known as the **Kernel Trick**.
 
 ### 9.1. A Simple Example
+
+:::: deep-dive
+::: intuition
+Here is a small example. If we turn two features into four by taking all their pairwise products, the dot product of two transformed objects turns out to equal the square of their original dot product:
+
+$$
+\boxed{K(x,z)=(x^\top z)^2}
+$$
+
+So we can get the dot product in the four-dimensional space while computing only in two dimensions. For $x=(1,2)$ and $z=(3,4)$ both ways give 121. The saving grows with the number of features: building all pairwise products of $d$ features costs about $d^2$ operations, while the kernel needs about $d$.
+:::
 
 Suppose we want to transform two-dimensional objects by creating all ordered pairwise products of their original features:
 
@@ -601,8 +657,20 @@ Both methods produce exactly the same dot product, but the second method never c
 The difference is small in this example. However, if we have $d$ original features and generate all ordered pairwise products, we obtain $d^2$ transformed features. The explicit dot product requires $O(d^2)$ operations, whereas our kernel requires only $O(d)$ operations for the original dot product and one squaring operation.
 
 This is the computational advantage of this particular kernel: we can use a much larger feature space without explicitly constructing it.
+::::
 
 ### 9.2. Applying the Kernel Trick to SVM
+
+:::: deep-dive
+::: intuition
+Since SVM touches the data only through dot products, both in training and in prediction, we can replace every dot product $x_i^\top x_j$ with a kernel $K(x_i,x_j)$. Nothing else in the method changes. The result is a **Kernel SVM**, which predicts with
+
+$$
+\boxed{\hat y=\operatorname{sign}\left(
+\sum_{i\in SV}\alpha_i y_iK(x_i,x)+b
+\right)}
+$$
+:::
 
 Recall that the dual optimization problem of SVM only uses feature vectors through dot products. To train SVM in a transformed feature space, we can replace every original dot product with a kernel function:
 
@@ -632,6 +700,7 @@ $$
 $$
 
 This is the classification function of a **Kernel SVM**.
+::::
 
 We are still using the same maximum-margin principle. The difference is that the margin is now maximized in a transformed feature space. In that space, our decision boundary is still a hyperplane. When viewed in the original feature space, however, it can have a nonlinear shape.
 

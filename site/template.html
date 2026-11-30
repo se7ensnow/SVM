@@ -28,7 +28,14 @@
   <section class="hero">
     <h1>{{TITLE}}</h1>
     <div class="lede">{{LEDE}}</div>
-    <a class="button" href="#viz-9">Try the playground</a>
+    <div class="hero-actions">
+      <a class="button" href="#viz-9">Try the playground</a>
+      <div class="mode-switch" role="group" aria-label="How much math to show">
+        <span class="mode-label">Derivations</span>
+        <button type="button" data-mode="short" aria-pressed="true">Short</button>
+        <button type="button" data-mode="full" aria-pressed="false">Full</button>
+      </div>
+    </div>
     <figure class="hero-figure">
       <div id="hero-fig"></div>
       <figcaption>Twenty fruits, two classes and the widest corridor between them. The ringed points are the support vectors: they alone fix the position of the boundary.</figcaption>

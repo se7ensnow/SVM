@@ -48,6 +48,9 @@ LEG = {
     'predicted': '<span><span class="key key-predicted"></span>New fruit, predicted class</span>',
     'ring': '<span><span class="key key-ring"></span>Support vector</span>',
     'violator': '<span><span class="key key-violator"></span>Margin violation</span>',
+    'feature': '<span><span class="key key-feature"></span>Feature vector</span>',
+    'normal': '<span><span class="key key-normal"></span>Normal and projection</span>',
+    'dist': '<span><span class="key key-dist"></span>Distance</span>',
     'good': '<span><span class="key key-good"></span>Delivery available</span>',
     'bad': '<span><span class="key key-bad"></span>Delivery unavailable</span>',
 }
@@ -60,19 +63,19 @@ def legend(*keys):
 FIG_BODY = {
     1: '<div class="plot" id="fig1"></div>' + legend('apple', 'orange', 'unknown'),
     2: '<div class="plot" id="fig2"></div>' + legend('apple', 'orange', 'predicted'),
-    3: '<div class="plot" id="fig3"></div>',
+    3: '<div class="plot plot-wide" id="fig3"></div>' + legend('feature', 'normal', 'dist'),
     4: '''<div class="interactive">
   <div class="plot" id="fig4"></div>
   <div class="panel">
     <div class="control">
       <label for="fig4-angle">Rotate <span class="hint">turns w</span></label>
       <output id="fig4-angle-out" for="fig4-angle"></output>
-      <input type="range" id="fig4-angle" min="15" max="80" step="0.5" value="59">
+      <input type="range" id="fig4-angle" min="0" max="90" step="0.5" value="59">
     </div>
     <div class="control">
       <label for="fig4-shift">Shift <span class="hint">changes b</span></label>
       <output id="fig4-shift-out" for="fig4-shift"></output>
-      <input type="range" id="fig4-shift" min="0.35" max="1.05" step="0.001" value="0.686">
+      <input type="range" id="fig4-shift" min="0.05" max="1.35" step="0.001" value="0.686">
     </div>
     <dl class="stats">
       <div><dt>Corridor width 2\u03C1</dt><dd id="fig4-width"></dd></div>
@@ -172,7 +175,7 @@ FIG_BODY = {
 FIG_CAPTION = {
     1: 'Each fruit is a point in feature space. The gray point is a new fruit whose class we want to predict.',
     2: r'The line \(w^\top x+b=0\) splits the plane into two regions. The new fruit lands where \(f(x)>0\), so the model predicts an orange.',
-    3: r'The two highlighted segments have the same length. The distance from \(x\) to the boundary is the gap between the projection of \(x\) onto \(w\) and the point where the boundary crosses this direction.',
+    3: r'The two arrows along \(w\) measure the projection of \(x\), \(\|x\|\cos\theta\), and the position of the boundary, \(-b/\|w\|\). Their difference, the solid green segment, has the same length as the distance from \(x\) to the boundary, the dashed green segment.',
     4: 'Rotate and shift the boundary. Every valid line classifies all training points correctly, but the corridor width changes. Press the button to find the widest corridor.',
     5: r'After normalization, the corridor edges are the levels \(f(x)=\pm1\). Each edge lies \(1/\|w\|\) from the boundary, so the corridor is \(2/\|w\|\) wide.',
     6: r'A lies outside the corridor (\(\xi_i=0\)). B is classified correctly but lies inside the corridor (\(0<\xi_i<1\)). C is on the wrong side of the boundary (\(\xi_i>1\)).',
@@ -209,12 +212,45 @@ def figure(num: int, title: str, kind: str) -> str:
 def convert(lines):
     out, toc = [], []
     i = 0
-    block_start = ('$$', '#', '>', '|', '- ', '---')
+    block_start = ('$$', '#', '>', '|', '- ', '---', ':::')
     while i < len(lines):
         line = lines[i]
         st = line.strip()
         if not st:
             i += 1
+            continue
+        if st.startswith('::::'):
+            # Optional deep-dive block:
+            #   :::: deep-dive
+            #   ::: intuition
+            #   short intuitive version
+            #   :::
+            #   full version with derivations
+            #   ::::
+            j = i + 1
+            while lines[j].strip() != '::::':
+                j += 1
+            body = lines[i + 1:j]
+            intuition, full = [], body
+            if body and any(l.strip() == '::: intuition' for l in body):
+                a = next(k for k, l in enumerate(body) if l.strip() == '::: intuition')
+                z = next(k for k in range(a + 1, len(body)) if body[k].strip() == ':::')
+                intuition, full = body[a + 1:z], body[:a] + body[z + 1:]
+            intuition_html, _ = convert(intuition)
+            full_html, sub_toc = convert(full)
+            toc.extend(sub_toc)
+            # The short version is shown by default; opening the <details> swaps it for the full
+            # derivation (CSS hides .intuition while the details element is open). Works without JS.
+            out.append(
+                '<div class="deep-dive">'
+                f'<div class="intuition">{intuition_html}</div>'
+                '<details class="full"><summary>'
+                '<span class="when-closed">Show the full derivation</span>'
+                '<span class="when-open">Hide the derivation</span>'
+                f'</summary>{full_html}</details>'
+                '</div>'
+            )
+            i = j + 1
             continue
         if st == '$$':
             j = i + 1

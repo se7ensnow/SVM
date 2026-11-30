@@ -40,7 +40,7 @@
     const grid = s('g', { class: 'grid' }, svg);
     (o.gridX || o.xticks || []).forEach((t) => s('line', { x1: X(t), x2: X(t), y1: m.t, y2: m.t + ph }, grid));
     (o.gridY || o.yticks || []).forEach((t) => s('line', { x1: m.l, x2: m.l + pw, y1: Y(t), y2: Y(t) }, grid));
-    s('rect', { x: m.l, y: m.t, width: pw, height: ph, class: 'frame' }, svg);
+    if (!o.noFrame) s('rect', { x: m.l, y: m.t, width: pw, height: ph, class: 'frame' }, svg);
     (o.xticks || []).forEach((t) => s('text', { x: X(t), y: m.t + ph + 18, class: 'tick', 'text-anchor': 'middle', text: fmt(t) }, svg));
     (o.yticks || []).forEach((t) => s('text', { x: m.l - 8, y: Y(t) + 4, class: 'tick', 'text-anchor': 'end', text: fmt(t) }, svg));
     if (o.xLabel) s('text', { x: m.l + pw / 2, y: H - 8, class: 'axis-label', 'text-anchor': 'middle', text: o.xLabel }, svg);
@@ -264,62 +264,112 @@
   }
 
   // ---------- Visualization 3 ----------
+  // Geometry of f(x): the projection of x onto w, the position of the boundary along w,
+  // and the distance from x to the boundary, which equals the gap between the two.
+  function rotatedText(p, g, q, dir, str, cls, offset) {
+    let ang = (Math.atan2(-dir[1], dir[0]) * 180) / Math.PI;
+    if (ang > 90) ang -= 180;
+    if (ang <= -90) ang += 180;
+    return s('text', {
+      x: 0, y: 0, class: cls, 'text-anchor': 'middle', text: str,
+      transform: `translate(${p.X(q[0]).toFixed(1)} ${p.Y(q[1]).toFixed(1)}) rotate(${ang.toFixed(2)}) translate(0 ${-(offset || 0)})`,
+    }, g);
+  }
+  function rightAngle(p, g, corner, u, v, r) {
+    const a = [corner[0] + r * u[0], corner[1] + r * u[1]];
+    const b = [a[0] + r * v[0], a[1] + r * v[1]];
+    const c = [corner[0] + r * v[0], corner[1] + r * v[1]];
+    s('polyline', { points: polyPts(p, [a, b, c]), class: 'right-angle' }, g);
+  }
+  const add = (a, b, k) => [a[0] + k * b[0], a[1] + k * b[1]];
+
   function fig3() {
     const host = $('fig3');
     if (!host) return;
-    const p = fruitPlot(host, 'The distance from a point to the boundary equals the gap between the projection of the point onto w and the position of the boundary along w');
+    const p = makePlot(host, {
+      W: 560, H: 500, m: { l: 0, t: 0, r: 0, b: 0 }, domain: [-0.32, 1.08, -0.2, 1.05], noFrame: true,
+      label: 'Vector diagram: the projection of x onto the direction of w, the point where the boundary crosses that direction, and the distance from x to the boundary',
+    });
+    const g = p.top;
     const { n, c } = demo;
-    const { X, y } = SVM.fruit();
-    X.forEach((q, i) => drawPoint(p, p.clip, q, y[i], 'faint'));
-    const bl = s('line', { class: 'boundary' }, p.clip);
-    setLine(p, bl, n, c);
-    labelAlong(p, p.top, n, c, 0.80, 'wᵀx + b = 0', 'mlabel halo', 8);
-
-    const tEnd = 1 / n[1];
-    seg(p, p.clip, [0, 0], [n[0] * tEnd, n[1] * tEnd], 'axis-dir');
-
-    const x = [0.75, 0.55];
+    const e = [n[1], -n[0]];        // along the boundary, towards the lower right
+    const left = [-n[1], n[0]];     // perpendicular to w, towards the upper left
+    const O = [0, 0], x = [0.75, 0.55];
     const sProj = n[0] * x[0] + n[1] * x[1];
-    const P = [sProj * n[0], sProj * n[1]];
-    const Q = [c * n[0], c * n[1]];
-    const F = [x[0] - (sProj - c) * n[0], x[1] - (sProj - c) * n[1]];
+    const P = [sProj * n[0], sProj * n[1]];          // projection of x onto the direction of w
+    const Q = [c * n[0], c * n[1]];                  // where the boundary crosses that direction
+    const F = add(x, n, -(sProj - c));               // foot of the perpendicular from x to the boundary
 
-    seg(p, p.top, x, P, 'dash-fg');
-    // right-angle mark at P
-    const d = [-n[1], n[0]], r = 0.022;
-    const k1 = [P[0] - r * n[0], P[1] - r * n[1]], k2 = [k1[0] - r * d[0], k1[1] - r * d[1]], k3 = [P[0] - r * d[0], P[1] - r * d[1]];
-    s('polyline', { points: polyPts(p, [k1, k2, k3]), class: 'right-angle' }, p.top);
+    // Regions and grid
+    const box = [[0, 0], [1.02, 0], [1.02, 1.0], [0, 1.0]];
+    poly(p, g, clipHalf(box, n, c, -1), 'region-apple');
+    poly(p, g, clipHalf(box, n, c, 1), 'region-orange');
+    [0.2, 0.4, 0.6, 0.8, 1.0].forEach((t) => {
+      seg(p, g, [t, 0], [t, 1.0], 'grid-line');
+      seg(p, g, [0, t], [1.02, t], 'grid-line');
+    });
 
-    // the two equal distances
-    seg(p, p.top, Q, P, 'hl');
-    seg(p, p.top, x, F, 'hl');
+    // Axes
+    arrow(p, g, O, [1.06, 0], 'axis');
+    arrow(p, g, O, [0, 1.03], 'axis');
+    text(g, p.X(1.05), p.Y(0) - 10, 'Weight', 'axis-name', 'end');
+    text(g, p.X(0) + 10, p.Y(1.03) + 6, 'Color', 'axis-name', 'start');
+    text(g, p.X(0) - 8, p.Y(0) + 20, 'O', 'axis-name', 'end');
 
-    // vectors from the origin
-    arrow(p, p.top, [0, 0], x, 'fg');
-    arrow(p, p.top, [0, 0], [0.22 * n[0], 0.22 * n[1]], 'accent');
+    // Decision boundary
+    const bl = lineInBox(n, c, [-0.06, 1.08, -0.2, 1.0]);
+    seg(p, g, bl[0], bl[1], 'boundary');
+    labelAlong(p, g, n, c, 0.75, 'Decision boundary', 'axis-name halo', 9);
+    labelAlong(p, g, n, c, 0.80, 'wᵀx + b = 0', 'mlabel halo', -20);
 
-    // angle θ
-    const a1 = Math.atan2(x[1], x[0]), a2 = Math.atan2(n[1], n[0]), R = 0.1;
+    // Direction of w, extended past the projection
+    seg(p, g, O, add(O, n, 1.13), 'w-dir');
+
+    // Dimension arrows along w: the projection of x and the position of the boundary
+    const o1 = 0.1, o2 = 0.2;
+    seg(p, g, add(O, left, 0.02), add(O, left, o2 + 0.03), 'witness');
+    seg(p, g, add(P, left, 0.02), add(P, left, o1 + 0.03), 'witness witness-accent');
+    seg(p, g, add(Q, left, 0.02), add(Q, left, o2 + 0.03), 'witness');
+    arrow(p, g, add(O, left, o1), add(P, left, o1), 'accent-thin', true);
+    arrow(p, g, add(O, left, o2), add(Q, left, o2), 'fg-thin', true);
+    rotatedText(p, g, add(add(O, left, o1), n, sProj / 2), n, '‖x‖ cos θ = wᵀx / ‖w‖', 'mlabel accent halo', 8);
+    rotatedText(p, g, add(add(O, left, o2), n, c / 2), n, '−b / ‖w‖', 'mlabel halo', 8);
+
+    // Projection of x onto the direction of w
+    seg(p, g, x, P, 'proj-dash');
+    rightAngle(p, g, P, [-n[0], -n[1]], e, 0.028);
+    rightAngle(p, g, Q, n, e, 0.028);
+    rightAngle(p, g, F, n, e, 0.028);
+
+    // The two equal distances
+    seg(p, g, Q, P, 'dist');
+    seg(p, g, x, F, 'dist-dash');
+
+    // Vectors from the origin and the angle between them
+    const a1 = Math.atan2(x[1], x[0]), a2 = Math.atan2(n[1], n[0]), R = 0.12;
     const arc = [];
-    for (let t = 0; t <= 1.0001; t += 0.1) {
-      const a = lerp(a1, a2, t);
-      arc.push([R * Math.cos(a), R * Math.sin(a)]);
-    }
-    s('polyline', { points: polyPts(p, arc), class: 'arc' }, p.top);
+    for (let t = 0; t <= 1.0001; t += 0.1) arc.push([R * Math.cos(lerp(a1, a2, t)), R * Math.sin(lerp(a1, a2, t))]);
+    s('polyline', { points: polyPts(p, arc), class: 'arc' }, g);
     const am = (a1 + a2) / 2;
-    text(p.top, p.X(0.135 * Math.cos(am)), p.Y(0.135 * Math.sin(am)) + 5, 'θ', 'mlabel halo', 'middle');
+    text(g, p.X(0.165 * Math.cos(am)), p.Y(0.165 * Math.sin(am)) + 5, 'θ', 'mlabel halo', 'middle');
+    arrow(p, g, O, x, 'orange');
+    arrow(p, g, O, add(O, n, 0.24), 'accent-thick');
 
-    dot(p, p.top, Q, 'dot dot-accent');
-    dot(p, p.top, P, 'dot');
-    drawPoint(p, p.top, x, 1);
+    // Points
+    s('circle', { cx: p.X(Q[0]), cy: p.Y(Q[1]), r: 5, class: 'pt-white' }, g);
+    s('circle', { cx: p.X(P[0]), cy: p.Y(P[1]), r: 5, class: 'pt-dist' }, g);
+    s('circle', { cx: p.X(F[0]), cy: p.Y(F[1]), r: 5, class: 'pt-dist' }, g);
+    drawPoint(p, g, x, 1, '', 1.3);
 
-    text(p.top, p.X(x[0]) + 12, p.Y(x[1]) + 5, 'x', 'mlabel halo');
-    text(p.top, p.X(0.22 * n[0]) - 8, p.Y(0.22 * n[1]) - 2, 'w', 'mlabel accent halo', 'end');
-    text(p.top, p.X(0.515), p.Y(0.79), 'w\u1D40x / \u2016w\u2016 = \u2016x\u2016 cos \u03B8', 'mlabel halo', 'start');
-    text(p.top, p.X(0.318), p.Y(0.538), '\u2212b / \u2016w\u2016', 'mlabel accent halo', 'end');
-    const mid = [(x[0] + F[0]) / 2, (x[1] + F[1]) / 2];
-    text(p.top, p.X(mid[0]) + 12, p.Y(mid[1]) + 14, 'f(x) / ‖w‖', 'mlabel hl-text halo', 'start');
-    text(p.top, p.X(0) + 6, p.Y(0) - 8, 'O', 'mlabel muted halo', 'start');
+    // Labels
+    const wTip = add(O, n, 0.24);
+    text(g, p.X(wTip[0]) + 12, p.Y(wTip[1]) + 4, 'w', 'mlabel accent strong halo');
+    const xm = [x[0] * 0.5, x[1] * 0.5];
+    text(g, p.X(xm[0]) - 4, p.Y(xm[1]) - 12, 'x', 'mlabel orange-text strong halo', 'middle');
+    text(g, p.X(x[0]) + 14, p.Y(x[1]) - 12, 'Orange', 'axis-name orange-text halo');
+    text(g, p.X(P[0]) + 14, p.Y(P[1]) - 10, 'Projection of x', 'axis-name dist-text halo');
+    const dm = [(x[0] + F[0]) / 2, (x[1] + F[1]) / 2];
+    text(g, p.X(dm[0]) + 14, p.Y(dm[1]) + 6, 'f(x) / ‖w‖', 'mlabel dist-text strong halo');
   }
 
   // ---------- Visualization 4 (interactive + animated) ----------
@@ -373,8 +423,10 @@
         mMinus.setAttribute('visibility', 'hidden');
       }
       setLine(p, bnd, n, c);
-      const ctr = [0.5, 0.5], off = n[0] * ctr[0] + n[1] * ctr[1] - c;
-      const a0 = [ctr[0] - off * n[0], ctr[1] - off * n[1]];
+      // Draw w from the middle of the visible part of the line, so it stays inside the plot.
+      const vis = lineInBox(n, c, p.box, 0);
+      wA.setAttribute('visibility', vis ? 'visible' : 'hidden');
+      const a0 = vis ? [(vis[0][0] + vis[1][0]) / 2, (vis[0][1] + vis[1][1]) / 2] : [0.5, 0.5];
       wA.setAttribute('x1', p.X(a0[0])); wA.setAttribute('y1', p.Y(a0[1]));
       wA.setAttribute('x2', p.X(a0[0] + 0.11 * n[0])); wA.setAttribute('y2', p.Y(a0[1] + 0.11 * n[1]));
       pts.forEach((el, i) => el.classList.toggle('wrong', Math.sign(ev.dist[i]) !== y[i]));
@@ -651,8 +703,9 @@
       };
       const wrap = cvA.parentElement.parentElement;
       const twoCol = getComputedStyle(wrap).gridTemplateColumns.trim().split(/\s+/).length > 1;
+      if (wrap.clientWidth < 160) return; // not laid out yet; the ResizeObserver will draw it
       const W = twoCol ? Math.floor((wrap.clientWidth - 24) / 2) : Math.min(wrap.clientWidth, 460);
-      sizeA = W;
+      sizeA = wrap.clientWidth;
 
       // Left: original space
       const hA = W;
@@ -790,8 +843,8 @@
       progress = (+scrub.value / 1000) * total;
       draw();
     });
-    draw();
     new ResizeObserver(() => { const w = cvA.parentElement.parentElement.clientWidth; if (Math.abs(w - sizeA) > 1) draw(); }).observe(cvA.parentElement.parentElement);
+    draw();
     onThemeChange(() => { if (!running) draw(); });
   }
 
@@ -1178,8 +1231,38 @@
     byId.forEach((a, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
   }
 
+  // ---------- Short or full derivations ----------
+  // Each optional section is a <details>: closed shows the intuition, open shows the derivation.
+  // The switch in the hero opens or closes all of them and remembers the choice.
+  function derivations() {
+    const blocks = Array.from(document.querySelectorAll('.deep-dive > details'));
+    const buttons = Array.from(document.querySelectorAll('.mode-switch [data-mode]'));
+    if (!blocks.length || !buttons.length) return;
+    const sync = () => {
+      const allOpen = blocks.every((d) => d.open), allClosed = blocks.every((d) => !d.open);
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.mode === 'full' && allOpen) || (b.dataset.mode === 'short' && allClosed))));
+    };
+    const setAll = (mode) => {
+      blocks.forEach((d) => { d.open = mode === 'full'; });
+      try { localStorage.setItem('svm-derivations', mode); } catch (e) { /* storage unavailable */ }
+      sync();
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => setAll(b.dataset.mode)));
+    blocks.forEach((d) => d.addEventListener('toggle', () => {
+      sync();
+      // After closing a long derivation, bring the start of the section back into view.
+      if (!d.open) {
+        const top = d.parentElement.getBoundingClientRect().top;
+        if (top < 0) d.parentElement.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    }));
+    let saved = null;
+    try { saved = localStorage.getItem('svm-derivations'); } catch (e) { /* storage unavailable */ }
+    if (saved === 'full') setAll('full'); else sync();
+  }
+
   function init() {
-    [figHero, fig1, fig2, fig3, fig4, fig5, fig6, fig7, fig8, fig9, toc].forEach((f) => {
+    [derivations, figHero, fig1, fig2, fig3, fig4, fig5, fig6, fig7, fig8, fig9, toc].forEach((f) => {
       try { f(); } catch (err) { console.error(f.name, err); }
     });
   }
