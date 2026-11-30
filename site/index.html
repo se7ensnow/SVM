@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Vector Machines</title>
+<meta name="description" content="An illustrated explanation of Support Vector Machines: linear classifiers, maximum margin, soft margin, hinge loss, the dual problem and the kernel trick.">
+<link rel="stylesheet" href="styles.css?v=82040344">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    svg: { fontCache: 'global' },
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-name" href="#top">Support Vector Machines</a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#sec-2">Linear model</a>
+      <a href="#sec-3">Margin</a>
+      <a href="#sec-5">Soft margin</a>
+      <a href="#sec-6">Hinge loss</a>
+      <a href="#sec-9">Kernels</a>
+      <a href="#viz-9">Playground</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <h1>Support Vector Machines: From Linear Classification to the Kernel Trick</h1>
+    <div class="lede"><p>A Support Vector Machine (SVM) is a classification method. Its main idea is to find a decision boundary that not only separates two classes but also leaves as much space as possible between them.</p>
+<p>But what makes one boundary better than another? What if the classes cannot be perfectly separated? And how can a linear model solve a nonlinear classification problem?</p>
+<p>We will start with a simple example and gradually develop the ideas behind SVM.</p></div>
+    <a class="button" href="#viz-9">Try the playground</a>
+    <figure class="hero-figure">
+      <div id="hero-fig"></div>
+      <figcaption>Twenty fruits, two classes and the widest corridor between them. The ringed points are the support vectors: they alone fix the position of the boundary.</figcaption>
+    </figure>
+  </section>
+
+  <article>
+<h2 id="sec-1"><span class="sec-num">1</span>The Classification Problem</h2>
+<p>Imagine that we want to build a system that distinguishes apples from oranges using two measurable characteristics: weight and color, represented by a numerical value.</p>
+<p>These are our <strong>features</strong>. Since we have two features, we can represent each fruit as a point in a two-dimensional space:</p>
+<div class="eq"><div class="eq-body">\[x_i=(x_{i1},x_{i2}).\]</div></div>
+<p>We also know the type of each fruit. Since we have only two classes, we can represent their labels as \(y_i=-1\) for apples and \(y_i=+1\) for oranges.</p>
+<p>Each fruit is an <strong>object</strong> of our dataset, and in plots we show it as a <strong>point</strong>. Together, these objects and their labels form our training dataset. Our goal is to learn a model that can look at the features of a new fruit and predict which class it belongs to.</p>
+<p>The simplest approach is to draw a straight line that separates the two groups of points.</p>
+<figure class="viz" id="viz-1">
+<div class="plot" id="fig1"></div><div class="legend"><span><span class="key key-apple"></span>Apple (y = −1)</span><span><span class="key key-orange"></span>Orange (y = +1)</span><span><span class="key key-unknown"></span>New fruit, label unknown</span></div>
+<figcaption><span class="viz-label">Visualization 1. The classification problem.</span> Each fruit is a point in feature space. The gray point is a new fruit whose class we want to predict.</figcaption>
+</figure>
+<h2 id="sec-2"><span class="sec-num">2</span>Linear Classification</h2>
+<p>A model that separates classes using a straight line is called a <strong>linear classifier</strong>.</p>
+<p>To describe this line mathematically, we introduce a linear function:</p>
+<div class="eq"><div class="eq-body">\[f(x)=w^\top x+b.\]</div></div>
+<p>Here, \(x\) is the feature vector, \(w\) is the weight vector, and \(b\) is a number called the <strong>bias</strong>. The expression \(w^\top x\) is the dot product of the two vectors. In our example with two features, it is simply \(w_1x_1+w_2x_2\).</p>
+<p>The decision boundary is the set of points where the linear function equals zero:</p>
+<div class="eq"><div class="eq-body">\[w^\top x+b=0.\]</div></div>
+<p>Geometrically, the vector \(w\) is perpendicular to the decision boundary. Its direction determines the orientation of the boundary, and \(b\) shifts it parallel to itself.</p>
+<p>The decision boundary divides the feature space into two parts. On one side, \(f(x)\) is positive; on the other, it is negative. Therefore, to classify an object, we only need to look at the sign of the function:</p>
+<div class="eq"><div class="eq-body">\[\boxed{\hat y=\operatorname{sign}(w^\top x+b)}\]</div></div>
+<p>A positive result means that the fruit is classified as an orange, while a negative result means that it is classified as an apple.</p>
+<p>In two dimensions, this boundary is a line. In three dimensions, it is a plane. In general, it is called a <strong>hyperplane</strong>. The same equation works regardless of the number of features.</p>
+<figure class="viz" id="viz-2">
+<div class="plot" id="fig2"></div><div class="legend"><span><span class="key key-apple"></span>Apple (y = −1)</span><span><span class="key key-orange"></span>Orange (y = +1)</span><span><span class="key key-predicted"></span>New fruit, predicted class</span></div>
+<figcaption><span class="viz-label">Visualization 2. The linear classifier.</span> The line \(w^\top x+b=0\) splits the plane into two regions. The new fruit lands where \(f(x)>0\), so the model predicts an orange.</figcaption>
+</figure>
+<h3 id="sec-2-1"><span class="sec-num">2.1</span>The Geometric Meaning of \(f(x)\)</h3>
+<p>The sign of \(f(x)\) tells us on which side of the boundary a point lies. The value of \(f(x)\) tells us how far the point is from the boundary.</p>
+<p>To see this, draw a line through the origin in the direction of \(w\) and measure every position along it. A point \(x\) lands on this line at its <strong>projection</strong>:</p>
+<div class="eq"><div class="eq-body">\[\frac{w^\top x}{\|w\|}=\|x\|\cos\theta,\]</div></div>
+<p>where \(\theta\) is the angle between \(w\) and \(x\). This follows from the geometric definition of the dot product, \(w^\top x=\|w\|\|x\|\cos\theta\).</p>
+<p>Every point of the boundary satisfies \(w^\top x+b=0\), that is, \(w^\top x=-b\). Dividing by \(\|w\|\) shows that all of them have the same projection, \(-b/\|w\|\). So the boundary crosses the line at the position \(-b/\|w\|\), and its distance from the origin is \(|b|/\|w\|\).</p>
+<p>Since \(w\) is perpendicular to the boundary, the distance from \(x\) to the boundary is the gap between these two positions:</p>
+<div class="eq"><div class="eq-body">\[\frac{w^\top x}{\|w\|}-\left(-\frac{b}{\|w\|}\right)=\frac{w^\top x+b}{\|w\|}=\frac{f(x)}{\|w\|}.\]</div></div>
+<p>This is a signed distance: it is positive on the side where \(w\) points and negative on the other side. We obtain a simple geometric picture of the model:</p>
+<div class="eq"><div class="eq-body">\[\boxed{f(x)=\|w\|\cdot(\text{signed distance from } x \text{ to the boundary})}\]</div></div>
+<figure class="viz" id="viz-3">
+<div class="plot" id="fig3"></div>
+<figcaption><span class="viz-label">Visualization 3. The geometric meaning of \(f(x)\).</span> The two highlighted segments have the same length. The distance from \(x\) to the boundary is the gap between the projection of \(x\) onto \(w\) and the point where the boundary crosses this direction.</figcaption>
+</figure>
+<h2 id="sec-3"><span class="sec-num">3</span>Maximum Margin and Support Vectors</h2>
+<p>Suppose that our apples and oranges can be perfectly separated by a straight line. Such a dataset is called <strong>linearly separable</strong>. Many different lines classify every training point correctly, so they all have the same training accuracy.</p>
+<p>But are they equally good?</p>
+<p>Imagine that one line passes very close to several apples. A new apple that is slightly different from those in the training dataset could easily end up on the wrong side of the boundary.</p>
+<p>A better approach is to place the boundary as far away as possible from both groups. We can imagine a corridor between the two classes, with the decision boundary running through its center. We want this corridor to be as wide as possible without containing any training points in its interior.</p>
+<p>The distance from the decision boundary to the closest training point is called the <strong>margin</strong> and is denoted by \(\rho\). The full width of the corridor is therefore \(2\rho\). SVM tries to maximize this distance. A larger margin gives us more room for small variations in the data and can help the model generalize to unseen objects.</p>
+<p>The points that determine the optimal boundary are called <strong>support vectors</strong>. They are the points that limit how much the separating corridor can expand. Points far away from the boundary do not directly determine its position in the final model.</p>
+<p>This is where the name Support Vector Machine comes from.</p>
+<figure class="viz wide" id="viz-4">
+<div class="interactive">
+  <div class="plot" id="fig4"></div>
+  <div class="panel">
+    <div class="control">
+      <label for="fig4-angle">Rotate <span class="hint">turns w</span></label>
+      <output id="fig4-angle-out" for="fig4-angle"></output>
+      <input type="range" id="fig4-angle" min="15" max="80" step="0.5" value="59">
+    </div>
+    <div class="control">
+      <label for="fig4-shift">Shift <span class="hint">changes b</span></label>
+      <output id="fig4-shift-out" for="fig4-shift"></output>
+      <input type="range" id="fig4-shift" min="0.35" max="1.05" step="0.001" value="0.686">
+    </div>
+    <dl class="stats">
+      <div><dt>Corridor width 2ρ</dt><dd id="fig4-width"></dd></div>
+      <div><dt>Training accuracy</dt><dd id="fig4-acc"></dd></div>
+    </dl>
+    <p class="status" id="fig4-status" aria-live="polite"></p>
+    <button class="btn primary" id="fig4-find" type="button">Find maximum margin</button>
+  </div>
+</div><div class="legend"><span><span class="key key-apple"></span>Apple (y = −1)</span><span><span class="key key-orange"></span>Orange (y = +1)</span></div>
+<figcaption><span class="viz-label">Visualization 4. Finding the maximum margin.</span> Rotate and shift the boundary. Every valid line classifies all training points correctly, but the corridor width changes. Press the button to find the widest corridor.</figcaption>
+</figure>
+<h2 id="sec-4"><span class="sec-num">4</span>Hard Margin SVM</h2>
+<p>We continue with the linearly separable case. Our goal is to find a linear classifier with the largest possible margin, so let's now express the margin mathematically.</p>
+<h3 id="sec-4-1"><span class="sec-num">4.1</span>Distance to the Decision Boundary</h3>
+<p>In Section 2.1, we saw that \(f(x)\) equals the signed distance from \(x\) to the boundary multiplied by \(\|w\|\) (Visualization 3). Dividing by \(\|w\|\) removes this scale, and the absolute value removes the sign. The result is the actual geometric distance from a point to the decision boundary:</p>
+<div class="eq"><div class="eq-body">\[\boxed{d(x)=\frac{|w^\top x+b|}{\|w\|}}\]</div></div>
+<h3 id="sec-4-2"><span class="sec-num">4.2</span>Scaling the Parameters</h3>
+<p>If we multiply both \(w\) and \(b\) by the same positive number, the decision boundary does not change. The value of the linear function changes by that factor, but its sign and the points where it equals zero remain the same.</p>
+<p>This gives us the freedom to choose a convenient scale. For a correctly separating boundary, we choose the scale so that the closest training points have \(|f(x)|=1\):</p>
+<div class="eq"><div class="eq-body">\[\min_i|w^\top x_i+b|=1.\]</div></div>
+<p>This is called <strong>normalization</strong>. After normalization, the two edges of the separating corridor correspond to \(f(x)=-1\) and \(f(x)=+1\), while its center is \(f(x)=0\).</p>
+<h3 id="sec-4-3"><span class="sec-num">4.3</span>Maximizing the Margin</h3>
+<p>Since the closest training point now has an absolute function value of one, the margin is:</p>
+<div class="eq"><div class="eq-body">\[\rho=\frac{1}{\|w\|}.\]</div></div>
+<p>The full width of the separating corridor is twice the margin:</p>
+<div class="eq"><div class="eq-body">\[\boxed{\text{Corridor width}=2\rho=\frac{2}{\|w\|}}\]</div></div>
+<p>The smaller the length of the weight vector, the wider the corridor between the levels −1 and +1.</p>
+<p>Instead of maximizing the width directly, we can therefore minimize \(\|w\|\). For mathematical convenience, we minimize half of its squared length, \(\frac12\|w\|^2\). This gives the same optimal parameters and makes the objective function easier to differentiate.</p>
+<figure class="viz" id="viz-5">
+<div class="plot" id="fig5"></div><div class="legend"><span><span class="key key-apple"></span>Apple (y = −1)</span><span><span class="key key-orange"></span>Orange (y = +1)</span><span><span class="key key-ring"></span>Support vector</span></div>
+<figcaption><span class="viz-label">Visualization 5. The geometry of the margin.</span> After normalization, the corridor edges are the levels \(f(x)=\pm1\). Each edge lies \(1/\|w\|\) from the boundary, so the corridor is \(2/\|w\|\) wide.</figcaption>
+</figure>
+<h3 id="sec-4-4"><span class="sec-num">4.4</span>The Optimization Problem</h3>
+<p>Of course, we cannot simply minimize the weight vector without any restrictions. Otherwise, the optimal value would be \(w=0\), which would not produce a useful separating boundary.</p>
+<p>We must make sure that every training object remains on the correct side of the boundary and outside or on the edges of the corridor. For positive objects, we require \(f(x_i)\geq1\). For negative objects, we require \(f(x_i)\leq-1\).</p>
+<p>Since the class labels are −1 and +1, both conditions can be combined into one:</p>
+<div class="eq"><div class="eq-body">\[y_i(w^\top x_i+b)\geq1.\]</div></div>
+<p>Multiplying the function value by the true class label makes the expression positive for correctly classified objects in either class.</p>
+<p>We now obtain the optimization problem of <strong>Hard Margin SVM</strong>:</p>
+<div class="eq"><div class="eq-body">\[\boxed{
+\begin{aligned}
+&amp;\min_{w,b}\quad \frac12\|w\|^2\\
+&amp;\text{subject to}\\
+&amp;y_i(w^\top x_i+b)\geq1,\quad i=1,\ldots,n.
+\end{aligned}
+}\]</div></div>
+<p>The objective function tries to make the separating corridor as wide as possible, while the constraints prevent training objects from entering it.</p>
+<p>This is a convex quadratic optimization problem with linear constraints. It can be solved using specialized optimization algorithms.</p>
+<h2 id="sec-5"><span class="sec-num">5</span>Soft Margin SVM</h2>
+<p>So far, we have assumed that our training data can be perfectly separated. Real-world data is rarely that simple.</p>
+<p>Let's return to our fruits. Some apples might be unusually large, while some oranges might be unusually small. Their colors might also be similar. As a result, the two classes can overlap.</p>
+<p>In this situation, perfect separation may be impossible. Even when it is possible, trying to classify every unusual object correctly can lead to a very narrow margin and poor generalization.</p>
+<p>Instead of requiring perfect separation, we can allow some objects to violate the margin, but introduce a penalty for such violations.</p>
+<h3 id="sec-5-1"><span class="sec-num">5.1</span>Slack Variables</h3>
+<p>We relax the original Hard Margin constraint by introducing an additional variable \(\xi_i\) for each training object:</p>
+<div class="eq"><div class="eq-body">\[y_i(w^\top x_i+b)\geq1-\xi_i,\qquad \xi_i\geq0.\]</div></div>
+<p>These variables are called <strong>slack variables</strong>. They measure how much we allow each object to violate its original constraint. A positive slack value allows the object to enter the separating corridor or even cross the decision boundary.</p>
+<p>We do not want these violations to become too large, so we add their sum to our objective function. This gives us <strong>Soft Margin SVM</strong>:</p>
+<div class="eq"><div class="eq-body">\[\boxed{
+\begin{aligned}
+&amp;\min_{w,b,\xi}\quad \frac12\|w\|^2+C\sum_{i=1}^{n}\xi_i\\
+&amp;\text{subject to}\\
+&amp;y_i(w^\top x_i+b)\geq1-\xi_i,\\
+&amp;\xi_i\geq0,\quad i=1,\ldots,n.
+\end{aligned}
+}\]</div></div>
+<p>The first term encourages a wider margin, while the second term penalizes margin violations. Soft Margin SVM finds a balance between these two goals.</p>
+<figure class="viz" id="viz-6">
+<div class="plot" id="fig6"></div><div class="legend"><span><span class="key key-apple"></span>Apple (y = −1)</span><span><span class="key key-orange"></span>Orange (y = +1)</span><span><span class="key key-ring"></span>Support vector</span><span><span class="key key-violator"></span>Margin violation</span></div>
+<figcaption><span class="viz-label">Visualization 6. Soft Margin SVM.</span> A lies outside the corridor (\(\xi_i=0\)). B is classified correctly but lies inside the corridor (\(0<\xi_i<1\)). C is on the wrong side of the boundary (\(\xi_i>1\)).</figcaption>
+</figure>
+<h3 id="sec-5-2"><span class="sec-num">5.2</span>The Regularization Parameter C</h3>
+<p>The parameter \(C&gt;0\) determines how important margin violations are compared to the width of the margin:</p>
+<ul><li><strong>Large \(C\):</strong> violations are expensive → narrower margin → higher risk of overfitting to noise.</li><li><strong>Small \(C\):</strong> the model is more tolerant of unusual objects → wider margin → higher risk of underfitting.</li></ul>
+<p>You can explore the effect of \(C\) in the interactive demonstration at the end of the article.</p>
+<h2 id="sec-6"><span class="sec-num">6</span>Hinge Loss</h2>
+<p>How do we calculate the amount by which an object violates the margin?</p>
+<p>First, consider the expression we have already used in our constraints:</p>
+<div class="eq"><div class="eq-body">\[M_i=y_if(x_i)=y_i(w^\top x_i+b).\]</div></div>
+<p>This is called the <strong>functional margin</strong>. Its sign tells us whether an object is classified correctly, while its value describes the object's position relative to the margin boundaries in the scale of the linear function.</p>
+<p>Our Soft Margin constraints require that \(\xi_i\geq1-M_i\) and \(\xi_i\geq0\). Since the optimization problem tries to minimize slack variables, the optimal value of each one is the smallest value that satisfies both conditions:</p>
+<div class="eq"><div class="eq-body">\[\boxed{\xi_i=L(M_i)=\max(0,1-M_i)}\]</div></div>
+<p>This expression is known as the <strong>Hinge Loss</strong>.</p>
+<ul><li>When \(M_i\geq1\), the object is correctly classified and does not violate the margin. Its loss is zero.</li><li>When \(0&lt;M_i&lt;1\), the object is correctly classified but lies inside the margin. Its loss is between zero and one.</li><li>When \(M_i&lt;0\), the object is misclassified and its loss is greater than one. (At \(M_i=0\), the object lies exactly on the decision boundary and its loss is one.)</li></ul>
+<p>Notice that SVM penalizes not only incorrect predictions but also correct predictions that are too close to the decision boundary.</p>
+<figure class="viz" id="viz-7">
+<div class="plot plot-wide" id="fig7"></div>
+<figcaption><span class="viz-label">Visualization 7. Hinge Loss.</span> Points A, B and C from Visualization 6, placed on the hinge loss curve.</figcaption>
+</figure>
+<p>Since Hinge Loss gives us the optimal slack values directly, we no longer need to treat them as separate variables. We can rewrite Soft Margin SVM as:</p>
+<div class="eq"><div class="eq-body">\[\boxed{
+\min_{w,b}\left[
+\frac12\|w\|^2+C\sum_{i=1}^{n}\max(0,1-y_i(w^\top x_i+b))
+\right]
+}\]</div></div>
+<p>The first term is a <strong>regularization term</strong> that penalizes large weight vectors. The second term measures the total Hinge Loss across the training dataset.</p>
+<p>We have now connected the geometric idea of maximizing the margin with the familiar machine learning approach of minimizing a regularized loss function.</p>
+<h2 id="sec-7"><span class="sec-num">7</span>Nonlinear Classification</h2>
+<p>Soft Margin SVM allows us to work with overlapping classes and unusual data points. However, sometimes a straight line is fundamentally unsuitable for separating the classes.</p>
+<p>Imagine a delivery company that operates in the central area of a city but does not deliver to more distant locations. We want to predict whether delivery is available at a particular location, represented by two coordinates \(x=(x_1,x_2)\).</p>
+<p>Suppose the service area is approximately circular and centered at the origin. Locations close to the center belong to the positive class, while more distant locations belong to the negative class. One group of points surrounds the other, so a straight line cannot separate them.</p>
+<p>However, we can introduce an additional feature representing the squared distance to the city center:</p>
+<div class="eq"><div class="eq-body">\[x_3=x_1^2+x_2^2.\]</div></div>
+<p>Points close to the center have small values of this feature, while points far away have large values. In the new three-dimensional space, a horizontal plane can separate the two classes. When viewed in the original two-dimensional space, this plane corresponds to a circular decision boundary.</p>
+<figure class="viz wide" id="viz-8">
+<div class="lift">
+  <div class="lift-panel">
+    <canvas id="fig8a" role="img" aria-label="Delivery points in the plane: available locations near the centre, unavailable ones in a ring around them"></canvas>
+    <p class="panel-label">Original space. No straight line separates the classes.</p>
+  </div>
+  <div class="lift-panel">
+    <canvas id="fig8b" role="img" aria-label="The same points lifted onto a paraboloid, separated by a horizontal plane"></canvas>
+    <p class="panel-label">Lifted space with \(x_3=x_1^2+x_2^2\)</p>
+  </div>
+</div>
+<div class="lift-bar">
+  <button class="btn play" id="fig8-play" type="button" aria-pressed="false">Play</button>
+  <input type="range" id="fig8-progress" min="0" max="1000" step="1" value="1000" aria-label="Animation position: drag to move through the transformation">
+</div>
+<p class="note lift-stage" id="fig8-stage" aria-live="polite"></p><div class="legend"><span><span class="key key-good"></span>Delivery available</span><span><span class="key key-bad"></span>Delivery unavailable</span></div>
+<figcaption><span class="viz-label">Visualization 8. From nonlinear to linear separation.</span> Press Play or drag the slider. Adding the feature \(x_3=x_1^2+x_2^2\) lifts the points onto a paraboloid. There, a flat plane separates the classes, and in the original space this plane becomes a circle.</figcaption>
+</figure>
+<p>In general, a <strong>feature transformation</strong> can be represented by a function \(\phi\):</p>
+<div class="eq"><div class="eq-body">\[x\longrightarrow\phi(x).\]</div></div>
+<p>Instead of training a linear classifier on the original features, we can train it on the transformed features:</p>
+<div class="eq"><div class="eq-body">\[f(x)=w^\top\phi(x)+b.\]</div></div>
+<p>The model is linear with respect to the transformed features, but it can represent a nonlinear relationship between the original features.</p>
+<p>In our delivery example, we knew exactly which feature to add. In practice, we often do not know which transformations will be useful, so we might generate many new features, including squares, cubes, and products of the original features, and their number can grow very quickly, making training expensive in terms of computation and memory.</p>
+<p>Could we work in such a high-dimensional space without explicitly constructing its feature vectors? To answer this question, we need to look at a different representation of SVM.</p>
+<h2 id="sec-8"><span class="sec-num">8</span>From Primal to Dual SVM</h2>
+<p>So far, we have described SVM as a model that learns a weight vector \(w\) and a bias \(b\). If we transform our data into a high-dimensional feature space, the weight vector will also have a high dimensionality.</p>
+<p>However, we can describe the same model in a different way, using coefficients associated with training objects instead of individual features. This alternative representation will allow us to work with dot products instead of explicitly constructing high-dimensional feature vectors.</p>
+<h3 id="sec-8-1"><span class="sec-num">8.1</span>The Lagrangian</h3>
+<p>Let's return to the Soft Margin optimization problem, which we will now call the <strong>primal problem</strong>:</p>
+<div class="eq"><div class="eq-body">\[\begin{aligned}
+&amp;\min_{w,b,\xi}\quad \frac12\|w\|^2+C\sum_i\xi_i\\
+&amp;\text{subject to}\\
+&amp;y_i(w^\top x_i+b)-1+\xi_i\geq0,\\
+&amp;\xi_i\geq0.
+\end{aligned}\]</div></div>
+<p>We have an objective function to minimize and constraints that must be satisfied. To work with both at the same time, we introduce additional variables called <strong>Lagrange multipliers</strong>.</p>
+<p>We assign a non-negative multiplier \(\alpha_i\) to each margin constraint and a non-negative multiplier \(\mu_i\) to each slack variable constraint. We then construct a new function called the <strong>Lagrangian</strong>:</p>
+<div class="eq"><div class="eq-body">\[\boxed{
+\begin{aligned}
+\mathcal L={}&amp;\frac12\|w\|^2+C\sum_i\xi_i\\
+&amp;-\sum_i\alpha_i[y_i(w^\top x_i+b)-1+\xi_i]\\
+&amp;-\sum_i\mu_i\xi_i.
+\end{aligned}
+}\]</div></div>
+<p>The first line is our original objective function. The remaining lines represent the constraints.</p>
+<p>The idea is to minimize this function with respect to the original parameters \(w,b,\xi\), while maximizing it with respect to the multipliers \(\alpha,\mu\).</p>
+<p>Why does this work? If a constraint is violated, the expression inside its corresponding term is negative. Increasing its non-negative multiplier then increases the Lagrangian without limit, making such a solution unacceptable for minimization. If every constraint is satisfied, maximizing over the multipliers gives exactly the original objective value, since choosing zero multipliers is allowed.</p>
+<p>In this way, the Lagrangian combines the objective and the constraints into a single function.</p>
+<h3 id="sec-8-2"><span class="sec-num">8.2</span>Changing the Optimization Problem</h3>
+<p>Our primal problem can now be represented as:</p>
+<div class="eq"><div class="eq-body">\[\min_{w,b,\xi}\max_{\alpha,\mu\geq0}\mathcal L.\]</div></div>
+<p>For Soft Margin SVM, the convexity of the problem and the existence of strictly feasible parameters guarantee a property called <strong>strong duality</strong>. This allows us to reverse the order of minimization and maximization without changing the optimal value:</p>
+<div class="eq"><div class="eq-body">\[\boxed{\max_{\alpha,\mu\geq0}\min_{w,b,\xi}\mathcal L}\]</div></div>
+<p>This is the idea behind the <strong>dual problem</strong>. We first minimize the Lagrangian over the original variables for fixed multipliers, then find the multipliers that maximize the resulting function.</p>
+<p>To perform the first step, we calculate the derivatives of the Lagrangian and set them equal to zero:</p>
+<div class="eq"><div class="eq-body">\[\begin{aligned}
+\nabla_w\mathcal L&amp;=w-\sum_i\alpha_i y_i x_i=0,\\[4pt]
+\frac{\partial\mathcal L}{\partial b}&amp;=-\sum_i\alpha_i y_i=0,\\[4pt]
+\frac{\partial\mathcal L}{\partial\xi_i}&amp;=C-\alpha_i-\mu_i=0.
+\end{aligned}\]</div></div>
+<p>The first equation gives us a particularly important result:</p>
+<div class="eq"><div class="eq-body">\[\boxed{w=\sum_i\alpha_i y_i x_i}\]</div></div>
+<p>So \(w\) is a weighted sum of training vectors: instead of one weight per feature, we learn one coefficient \(\alpha_i\) per training object.</p>
+<p>The derivative with respect to \(b\) gives us the condition:</p>
+<div class="eq"><div class="eq-body">\[\sum_i\alpha_i y_i=0.\]</div></div>
+<p>This means that the sum of coefficients associated with the positive class must equal the sum associated with the negative class.</p>
+<p>The derivative with respect to \(\xi_i\) tells us that \(\alpha_i+\mu_i=C\). Since both multipliers are non-negative, we obtain another condition:</p>
+<div class="eq"><div class="eq-body">\[0\leq\alpha_i\leq C.\]</div></div>
+<p>Notice that the regularization parameter \(C\) also determines the maximum possible value of each object's coefficient.</p>
+<h3 id="sec-8-3"><span class="sec-num">8.3</span>The Dual Optimization Problem</h3>
+<p>Now we need to find the optimal values of \(\alpha_i\).</p>
+<p>Substituting the conditions obtained from the derivatives,</p>
+<div class="eq"><div class="eq-body">\[w=\sum_i\alpha_i y_i x_i,\qquad
+\sum_i\alpha_i y_i=0,\qquad
+C-\alpha_i-\mu_i=0,\]</div></div>
+<p>into the Lagrangian, we obtain:</p>
+<div class="eq"><div class="eq-body">\[\begin{aligned}
+\mathcal L
+&amp;=\frac12\|w\|^2+C\sum_i\xi_i
+-\sum_i\alpha_i[y_i(w^\top x_i+b)-1+\xi_i]
+-\sum_i\mu_i\xi_i\\[6pt]
+&amp;=\frac12\|w\|^2
+-w^\top\underbrace{\sum_i\alpha_i y_i x_i}_{w}
+-b\underbrace{\sum_i\alpha_i y_i}_{0}
++\sum_i\xi_i\underbrace{(C-\alpha_i-\mu_i)}_{0}
++\sum_i\alpha_i\\[6pt]
+&amp;=\frac12\|w\|^2-w^\top w+\sum_i\alpha_i\\[6pt]
+&amp;=\frac12\|w\|^2-\|w\|^2+\sum_i\alpha_i\\[6pt]
+&amp;=\sum_i\alpha_i-\frac12\|w\|^2.
+\end{aligned}\]</div></div>
+<p>We already know how to express \(w\) through the training objects. Since the squared length of a vector is its dot product with itself, we can write:</p>
+<div class="eq"><div class="eq-body">\[\begin{aligned}
+\|w\|^2&amp;=w^\top w\\
+&amp;=\left(\sum_i\alpha_i y_i x_i\right)^\top
+\left(\sum_j\alpha_j y_j x_j\right)\\
+&amp;=\sum_{i,j}\alpha_i\alpha_j y_i y_j x_i^\top x_j.
+\end{aligned}\]</div></div>
+<p>Substituting this expression into the objective gives the <strong>dual optimization problem</strong>:</p>
+<div class="eq"><div class="eq-body">\[\boxed{
+\begin{aligned}
+\max_\alpha\quad&amp;\sum_i\alpha_i-
+\frac12\sum_{i,j}\alpha_i\alpha_j y_i y_j x_i^\top x_j\\[4pt]
+\text{subject to}\quad&amp;0\leq\alpha_i\leq C,\\
+&amp;\sum_i\alpha_i y_i=0.
+\end{aligned}
+}\]</div></div>
+<p>We will not go into the numerical algorithms used to solve this problem. Instead, notice its most important property: <strong>the feature vectors appear in the optimization problem only through pairwise dot products</strong> \(x_i^\top x_j\).</p>
+<p>We can therefore train the model by finding the coefficients \(\alpha_i\) using these dot products, rather than explicitly working with the coordinates of the weight vector.</p>
+<h3 id="sec-8-4"><span class="sec-num">8.4</span>Making Predictions</h3>
+<p>Can we also make predictions without explicitly constructing the weight vector?</p>
+<p>Substituting \(w=\sum_i\alpha_i y_i x_i\) into \(f(x)=w^\top x+b\), we can write our classification function as:</p>
+<div class="eq"><div class="eq-body">\[\hat y=\operatorname{sign}\left(
+\sum_{i=1}^{n}\alpha_i y_i x_i^\top x+b
+\right)\]</div></div>
+<p>An important property of SVM is that training objects located strictly outside the corridor on the correct side of the decision boundary have zero coefficients (\(\alpha_i=0\)). These points do not touch the corridor, so they do not "support" it.</p>
+<p>The objects with non-zero coefficients are our <strong>support vectors</strong>. Since only these objects contribute to the sum, we can simplify our classifier:</p>
+<div class="eq"><div class="eq-body">\[\boxed{\hat y=\operatorname{sign}\left(
+\sum_{i\in SV}\alpha_i y_i x_i^\top x+b
+\right)}\]</div></div>
+<p>Instead of calculating a dot product between the new object and \(w\), we calculate dot products between the new object and the support vectors. We combine these results using the learned coefficients and class labels, add the bias, and determine the final class. The bias \(b\) is computed from any support vector \(x_s\) lying exactly on the edge of the corridor, where \(y_s f(x_s)=1\).</p>
+<p>So prediction, like training, needs only dot products between objects, and this is exactly what the Kernel Trick takes advantage of.</p>
+<h2 id="sec-9"><span class="sec-num">9</span>The Kernel Trick</h2>
+<p>Let's return to our nonlinear classification problem. We know that we can transform our data into a new feature space using a mapping \(\phi\) and train a linear SVM on the transformed features.</p>
+<p>In this space, the dot products required by SVM become:</p>
+<div class="eq"><div class="eq-body">\[\phi(x)^\top\phi(z).\]</div></div>
+<p>Normally, we would first transform both objects and then calculate their dot product. But what if we could calculate the same result directly from the original features?</p>
+<p>A function that represents a dot product in some feature space is called a <strong>kernel function</strong>:</p>
+<div class="eq"><div class="eq-body">\[\boxed{K(x,z)=\phi(x)^\top\phi(z)}\]</div></div>
+<p>The idea of using a kernel to calculate dot products in a transformed feature space without explicitly performing the transformation is known as the <strong>Kernel Trick</strong>.</p>
+<h3 id="sec-9-1"><span class="sec-num">9.1</span>A Simple Example</h3>
+<p>Suppose we want to transform two-dimensional objects by creating all ordered pairwise products of their original features:</p>
+<div class="eq"><div class="eq-body">\[\phi(x)=(x_1^2,x_1x_2,x_2x_1,x_2^2).\]</div></div>
+<p>The product \(x_1x_2\) appears twice because we take ordered pairs. We have increased the number of features from two to four. The dot product in the transformed space is:</p>
+<div class="eq"><div class="eq-body">\[\phi(x)^\top\phi(z)=x_1^2z_1^2+2x_1x_2z_1z_2+x_2^2z_2^2.\]</div></div>
+<p>But this expression is exactly what we get when we square the original dot product:</p>
+<div class="eq"><div class="eq-body">\[(x^\top z)^2=(x_1z_1+x_2z_2)^2.\]</div></div>
+<p>Therefore, we can define a kernel function:</p>
+<div class="eq"><div class="eq-body">\[\boxed{K(x,z)=(x^\top z)^2}\]</div></div>
+<p>For example, consider \(x=(1,2)\) and \(z=(3,4)\).</p>
+<div class="table-wrap"><table><thead><tr><th>Explicit feature transformation</th><th>Kernel Trick</th></tr></thead><tbody><tr><td>\(\phi(x)=(1,2,2,4)\)</td><td>\(x=(1,2)\)</td></tr><tr><td>\(\phi(z)=(9,12,12,16)\)</td><td>\(z=(3,4)\)</td></tr><tr><td>\(1\cdot9+2\cdot12+2\cdot12+4\cdot16\)</td><td>\((1\cdot3+2\cdot4)^2\)</td></tr><tr><td><strong>Result: 121</strong></td><td><strong>Result: 121</strong></td></tr></tbody></table></div>
+<p>Both methods produce exactly the same dot product, but the second method never creates the new features.</p>
+<p>The difference is small in this example. However, if we have \(d\) original features and generate all ordered pairwise products, we obtain \(d^2\) transformed features. The explicit dot product requires \(O(d^2)\) operations, whereas our kernel requires only \(O(d)\) operations for the original dot product and one squaring operation.</p>
+<p>This is the computational advantage of this particular kernel: we can use a much larger feature space without explicitly constructing it.</p>
+<h3 id="sec-9-2"><span class="sec-num">9.2</span>Applying the Kernel Trick to SVM</h3>
+<p>Recall that the dual optimization problem of SVM only uses feature vectors through dot products. To train SVM in a transformed feature space, we can replace every original dot product with a kernel function:</p>
+<div class="eq"><div class="eq-body">\[x_i^\top x_j\longrightarrow K(x_i,x_j).\]</div></div>
+<p>The dual optimization problem becomes:</p>
+<div class="eq"><div class="eq-body">\[\boxed{
+\begin{aligned}
+\max_\alpha\quad&amp;\sum_i\alpha_i-
+\frac12\sum_{i,j}\alpha_i\alpha_j y_i y_j K(x_i,x_j)\\[4pt]
+\text{subject to}\quad&amp;0\leq\alpha_i\leq C,\\
+&amp;\sum_i\alpha_i y_i=0.
+\end{aligned}
+}\]</div></div>
+<p>We can make exactly the same replacement when making predictions:</p>
+<div class="eq"><div class="eq-body">\[\boxed{\hat y=\operatorname{sign}\left(
+\sum_{i\in SV}\alpha_i y_iK(x_i,x)+b
+\right)}\]</div></div>
+<p>This is the classification function of a <strong>Kernel SVM</strong>.</p>
+<p>We are still using the same maximum-margin principle. The difference is that the margin is now maximized in a transformed feature space. In that space, our decision boundary is still a hyperplane. When viewed in the original feature space, however, it can have a nonlinear shape.</p>
+<h2 id="sec-10"><span class="sec-num">10</span>Common Kernel Functions</h2>
+<p>Different kernels correspond to different feature transformations. Not every arbitrary function is a valid kernel: it must correspond to a dot product in some feature space. In practice, we usually choose from well-established kernels.</p>
+<p>The simplest one is the ordinary dot product \(K(x,z)=x^\top z\), called the <strong>linear kernel</strong>. It does not transform the features and gives the ordinary linear SVM.</p>
+<h3 id="sec-10-1"><span class="sec-num">10.1</span>Polynomial Kernel</h3>
+<p>The polynomial kernel is a generalization of the quadratic kernel that we used in our example:</p>
+<div class="eq"><div class="eq-body">\[K(x,z)=(x^\top z+R)^m.\]</div></div>
+<p>Here, \(m\) is a positive integer representing the degree of the polynomial, and \(R\geq0\) controls the relative importance of terms of different degrees.</p>
+<p>This kernel allows the model to account for powers and interactions between original features. Increasing the degree can make the model more flexible, but it can also increase the risk of overfitting.</p>
+<h3 id="sec-10-2"><span class="sec-num">10.2</span>Gaussian Kernel (RBF)</h3>
+<p>Another commonly used kernel is the <strong>Gaussian kernel</strong>, also known as the Radial Basis Function (RBF) kernel:</p>
+<div class="eq"><div class="eq-body">\[K(x,z)=e^{-\gamma\|x-z\|^2},\qquad \gamma&gt;0.\]</div></div>
+<p>It is sometimes written using a width parameter \(\sigma\) instead, with \(\gamma=\frac{1}{2\sigma^2}\).</p>
+<p>This kernel is based directly on the distance between two objects. If the objects are identical, the kernel returns one. As the distance increases, its value gradually approaches zero.</p>
+<p>We can think of every support vector as having an area of influence around it. When classifying a new object, each support vector votes for its class: the closer it is to the new object, the larger its kernel value and the stronger its vote. Its learned coefficient \(\alpha_i\) sets the weight of the vote.</p>
+<p>The parameter \(\gamma\) controls the radius of this influence. A large \(\gamma\) makes the influence very local and can produce complex decision boundaries. A small \(\gamma\) spreads the influence over a larger area and gives smoother boundaries.</p>
+<p>A particularly interesting property of the Gaussian kernel is that it corresponds to an infinite-dimensional feature space. Yet its value can be calculated using only the distance between two original feature vectors.</p>
+<figure class="viz wide" id="viz-9">
+<div class="interactive playground">
+  <div class="plot-wrap">
+    <div class="canvas-box">
+      <canvas id="fig9" role="img" aria-label="Decision regions of the trained SVM over the selected dataset"></canvas>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="fig9-zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="fig9-zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="fig9-zoom-fit">Fit</button>
+      </div>
+    </div>
+    <p class="note">Zoom with + and − or a pinch on the trackpad. When zoomed in, drag the plot to move around.</p>
+    <div class="legend"><span id="fig9-leg-a"></span><span id="fig9-leg-b"></span><span><span class="key key-ring"></span>Support vector</span><span><span class="key key-wrong"></span>Misclassified</span></div>
+    <p class="note" id="fig9-note" aria-live="polite"></p>
+  </div>
+  <div class="panel">
+    <fieldset>
+      <legend>Data</legend>
+      <div class="seg">
+        <button type="button" id="fig9-ds-fruit" data-fig9-ds="fruit">Overlapping fruit</button>
+        <button type="button" id="fig9-ds-delivery" data-fig9-ds="delivery">Delivery zone</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Kernel</legend>
+      <div class="seg">
+        <button type="button" id="fig9-k-linear" data-fig9-kernel="linear">Linear</button>
+        <button type="button" id="fig9-k-poly" data-fig9-kernel="poly">Polynomial</button>
+        <button type="button" id="fig9-k-rbf" data-fig9-kernel="rbf">RBF</button>
+      </div>
+    </fieldset>
+    <div class="control">
+      <label for="fig9-c">Regularization \(C\)</label>
+      <output id="fig9-c-out" for="fig9-c"></output>
+      <input type="range" id="fig9-c" min="-2" max="3" step="0.05" value="0">
+      <span class="scale"><span>0.01</span><span>1000</span></span>
+    </div>
+    <div class="control" id="fig9-degree-row" hidden>
+      <label for="fig9-degree">Polynomial degree \(m\)</label>
+      <select id="fig9-degree"><option value="2">2</option><option value="3">3</option></select>
+    </div>
+    <div class="control" id="fig9-gamma-row" hidden>
+      <label for="fig9-gamma">RBF width \(\gamma\)</label>
+      <output id="fig9-gamma-out" for="fig9-gamma"></output>
+      <input type="range" id="fig9-gamma" min="-2" max="2" step="0.05" value="0">
+      <span class="scale"><span>0.01</span><span>100</span></span>
+    </div>
+    <dl class="stats">
+      <div><dt>Training accuracy</dt><dd id="fig9-acc"></dd></div>
+      <div><dt>Cross-validation accuracy</dt><dd id="fig9-cv"></dd><dd class="sub">5 folds of 300 training points</dd></div>
+      <div><dt>Test accuracy</dt><dd id="fig9-test"></dd><dd class="sub" id="fig9-test-n"></dd></div>
+      <div><dt>Support vectors</dt><dd id="fig9-nsv"></dd></div>
+    </dl>
+    <button class="btn" id="fig9-reset" type="button">Reset</button>
+  </div>
+</div>
+<div class="tuning">
+  <p class="tuning-title">Best settings for each kernel</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Kernel</th><th>Settings</th><th>Cross-validation</th><th>Test</th><th><span class="visually-hidden">Apply</span></th></tr></thead>
+      <tbody id="fig9-best"></tbody>
+    </table>
+  </div>
+  <p class="note" id="fig9-split"></p>
+  <p class="note">For each kernel, every setting was scored by 5-fold cross-validation: the training points are split into five parts, the model is trained on four of them and checked on the fifth, and the five scores are averaged. The best setting was then retrained on all training points and checked once on the test points, which the search never used.</p>
+  <p class="note">Next to the sliders, cross-validation accuracy is the fair way to compare your own settings, and test accuracy shows how they do on unseen points. If you keep adjusting the settings until the test accuracy is highest, it stops being an independent estimate, because the test points have then been used to choose the settings.</p>
+</div>
+<figcaption><span class="viz-label">Visualization 9. SVM playground.</span> The model is trained on 300 points; to keep the plot readable, it shows a random 100 of them. Start with the overlapping fruit and the linear kernel, and change \(C\) while watching the cross-validation and test accuracy. Then switch to the delivery data and compare the kernels. Finally, change \(\gamma\) to see how the RBF boundary changes, and compare your settings with the best ones found by cross-validation.</figcaption>
+</figure>
+<h2 id="sec-11"><span class="sec-num">11</span>Advantages and Limitations</h2>
+<p>SVM combines a clear geometric principle with a flexible mathematical representation. It can work with high-dimensional features, control margin violations, and represent nonlinear decision boundaries through kernels.</p>
+<p>However, the Kernel Trick does not mean that training is always computationally cheap. Kernel SVM works with dot products between pairs of training objects. These values can be represented as a <strong>kernel matrix</strong>:</p>
+<div class="eq"><div class="eq-body">\[K_{ij}=K(x_i,x_j).\]</div></div>
+<p>For \(n\) training objects, the full matrix contains \(n^2\) elements. Working with these pairwise values can become expensive for large datasets, even if individual kernel evaluations are efficient.</p>
+<p>SVM is also sensitive to the scale of its input features and the choice of hyperparameters. For this reason, features should usually be scaled, and parameters such as \(C\) and \(\gamma\) should be selected using validation data.</p>
+<h2 id="sec-12"><span class="sec-num">12</span>Conclusion</h2>
+<p>We started with a simple classification problem: separating apples from oranges using their features. Rather than choosing any boundary that separates the classes, SVM tries to find the one with the largest possible margin.</p>
+<p>Hard Margin SVM requires perfect separation. Soft Margin SVM and Hinge Loss allow the model to deal with overlapping classes and imperfect training data.</p>
+<p>By transforming our features, we can turn a nonlinear classification problem into a linear one in another feature space. The dual representation allows us to express both training and prediction through dot products between objects. The Kernel Trick then allows us to calculate these dot products without explicitly constructing the transformed features.</p>
+<p>The entire method is built around three fundamental ideas:</p>
+<ul><li><strong>Maximum Margin:</strong> Find a decision boundary that leaves as much space as possible between the classes.</li><li><strong>Soft Margin:</strong> Allow and penalize violations when perfect separation is impossible or undesirable.</li><li><strong>Kernel Trick:</strong> Use the same optimization principle in transformed feature spaces to solve nonlinear classification problems.</li></ul>
+<p>Together, these ideas make Support Vector Machines a mathematically well-founded and flexible classification method.</p>
+<hr>
+<h2 id="references">References</h2>
+<p>The mathematical explanation is based on the following lecture materials by E. A. Sokolov, Faculty of Computer Science, HSE University. The fruit and delivery examples and the visualization specifications are illustrative additions, not empirical datasets from the lectures. The symbol \(\alpha_i\) is used for the dual coefficients denoted by \(\lambda_i\) in the kernel lectures.</p>
+<ul><li><strong>Lecture 4 — Linear Classification (2020).</strong> Section 1 and §1.1: linear classifiers, functional margins, and loss functions.</li><li><strong>Lecture 5 — Linear Classification (2020).</strong> §2.1–2.3: Hard Margin SVM, Soft Margin SVM, and Hinge Loss.</li><li><strong>Lecture 13 — Kernel Methods (2022).</strong> §1.1, §1.3, and §1.4: feature transformations, the Kernel Trick, polynomial kernels, and Gaussian kernels. Figures 1 and 2 illustrate the addition of a squared-distance feature.</li><li><strong>Lecture 14 — Kernels in Machine Learning (2022).</strong> Sections 1–2: the Lagrangian, KKT conditions, the dual formulation of SVM, support vectors, kernel classification, and computational limitations of kernel methods.</li></ul>
+  </article>
+</main>
+
+<script src="svm-core.js?v=81f4784e"></script>
+<script src="tuning.js?v=cc4ee4c1"></script>
+<script src="figures.js?v=6cee94e7"></script>
+</body>
+</html>

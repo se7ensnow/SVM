@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PAGE_TITLE}}</title>
+<meta name="description" content="An illustrated explanation of Support Vector Machines: linear classifiers, maximum margin, soft margin, hinge loss, the dual problem and the kernel trick.">
+<link rel="stylesheet" href="styles.css">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    svg: { fontCache: 'global' },
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-name" href="#top">{{SHORT_TITLE}}</a>
+    <nav class="site-nav" aria-label="Sections">
+      {{NAV}}
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <h1>{{TITLE}}</h1>
+    <div class="lede">{{LEDE}}</div>
+    <a class="button" href="#viz-9">Try the playground</a>
+    <figure class="hero-figure">
+      <div id="hero-fig"></div>
+      <figcaption>Twenty fruits, two classes and the widest corridor between them. The ringed points are the support vectors: they alone fix the position of the boundary.</figcaption>
+    </figure>
+  </section>
+
+  <article>
+{{ARTICLE}}
+  </article>
+</main>
+
+<script src="svm-core.js"></script>
+<script src="tuning.js"></script>
+<script src="figures.js"></script>
+</body>
+</html>
