@@ -325,7 +325,15 @@ C-\alpha_i-\mu_i=0,\]</div></div>
 \text{subject to}\quad&amp;0\leq\alpha_i\leq C,\\
 &amp;\sum_i\alpha_i y_i=0.
 \end{aligned}
-}\]</div></div></div></details><div class="intuition"><p>Putting these facts back into the Lagrangian removes \(w\), \(b\) and the slack variables. What is left is an optimization problem in the coefficients \(\alpha_i\) alone, called the <strong>dual optimization problem</strong>. We skip the algebra here; only one feature of the result matters.</p></div></div>
+}\]</div></div></div></details><div class="intuition"><p>Putting these facts back into the Lagrangian removes \(w\), \(b\) and the slack variables. What is left is an optimization problem in the coefficients \(\alpha_i\) alone, called the <strong>dual optimization problem</strong> (the algebra is in the full derivation):</p>
+<div class="eq"><div class="eq-body">\[\boxed{
+\begin{aligned}
+\max_\alpha\quad&amp;\sum_i\alpha_i-
+\frac12\sum_{i,j}\alpha_i\alpha_j y_i y_j x_i^\top x_j\\[4pt]
+\text{subject to}\quad&amp;0\leq\alpha_i\leq C,\\
+&amp;\sum_i\alpha_i y_i=0.
+\end{aligned}
+}\]</div></div></div></div>
 <p>We will not go into the numerical algorithms used to solve this problem. Instead, notice its most important property: <strong>the feature vectors appear in the optimization problem only through pairwise dot products</strong> \(x_i^\top x_j\).</p>
 <p>We can therefore train the model by finding the coefficients \(\alpha_i\) using these dot products, rather than explicitly working with the coordinates of the weight vector.</p>
 <h3 id="sec-8-4"><span class="sec-num">8.4</span>Making Predictions</h3>

@@ -485,7 +485,18 @@ Notice that the regularization parameter $C$ also determines the maximum possibl
 
 :::: deep-dive
 ::: intuition
-Putting these facts back into the Lagrangian removes $w$, $b$ and the slack variables. What is left is an optimization problem in the coefficients $\alpha_i$ alone, called the **dual optimization problem**. We skip the algebra here; only one feature of the result matters.
+Putting these facts back into the Lagrangian removes $w$, $b$ and the slack variables. What is left is an optimization problem in the coefficients $\alpha_i$ alone, called the **dual optimization problem** (the algebra is in the full derivation):
+
+$$
+\boxed{
+\begin{aligned}
+\max_\alpha\quad&\sum_i\alpha_i-
+\frac12\sum_{i,j}\alpha_i\alpha_j y_i y_j x_i^\top x_j\\[4pt]
+\text{subject to}\quad&0\leq\alpha_i\leq C,\\
+&\sum_i\alpha_i y_i=0.
+\end{aligned}
+}
+$$
 :::
 
 Now we need to find the optimal values of $\alpha_i$.
